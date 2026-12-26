@@ -1,0 +1,16 @@
+# Rahasia & konfigurasi lokal
+opencode.json
+.env
+.env.*
+!.env.example
+
+# Dependensi (jangan di-push ke GitHub)
+node_modules/
+vendor/
+
+# Build & log lokal
+dist/
+build/
+*.log
+.DS_Store
+Thumbs.db
