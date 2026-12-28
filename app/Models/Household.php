@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Household extends Model
+{
+    protected $fillable = [
+        'name',
+        'timezone',
+        'created_by',
+    ];
+
+    // Relationships
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(HouseholdMembership::class);
+    }
+
+    public function activeMemberships(): HasMany
+    {
+        return $this->memberships()->where('status', 'active');
+    }
+
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(HouseholdInvitation::class);
+    }
+
+    public function owner(): ?HouseholdMembership
+    {
+        return $this->activeMemberships()->where('role', 'owner')->first();
+    }
+
+    // Scopes
+    public function scopeOfUser($query, User $user)
+    {
+        return $query->whereHas('memberships', function ($q) use ($user) {
+            $q->where('user_id', $user->id)->where('status', 'active');
+        });
+    }
+}

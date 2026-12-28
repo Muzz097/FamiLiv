@@ -29,4 +29,32 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    // Relationships
+    public function householdMemberships()
+    {
+        return $this->hasMany(HouseholdMembership::class);
+    }
+
+    public function households()
+    {
+        return $this->hasManyThrough(
+            Household::class,
+            HouseholdMembership::class,
+            'user_id',
+            'id',
+            'id',
+            'household_id'
+        )->where('household_memberships.status', 'active');
+    }
+
+    public function activeHouseholds()
+    {
+        return $this->households();
+    }
+
+    public function householdInvitations()
+    {
+        return $this->hasMany(HouseholdInvitation::class, 'created_by');
+    }
 }
