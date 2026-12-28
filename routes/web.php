@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Controllers\AvailabilityController;
 use App\Http\Controllers\HouseholdController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\ResponsibilityController;
+use App\Http\Controllers\ResponsibilityDependencyController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -17,11 +20,27 @@ Route::middleware('auth')->group(function () {
     // Household routes
     Route::resource('households', HouseholdController::class);
 
+    // Household nested resources
+    Route::prefix('households/{household}')->group(function () {
+        // Invitation routes
+        Route::post('/invite', [InvitationController::class, 'store'])
+            ->name('invitations.store');
+        Route::delete('/invitations/{invitation}/revoke', [InvitationController::class, 'revoke'])
+            ->name('invitations.revoke');
+
+        // Responsibility routes
+        Route::resource('responsibilities', ResponsibilityController::class);
+
+        // Availability routes
+        Route::resource('availability', AvailabilityController::class);
+
+        // Dependency routes
+        Route::resource('dependencies', ResponsibilityDependencyController::class);
+        Route::post('/dependencies/{dependency}/confirm', [ResponsibilityDependencyController::class, 'confirm'])
+            ->name('dependencies.confirm');
+    });
+
     // Invitation routes
-    Route::post('/households/{household}/invite', [InvitationController::class, 'store'])
-        ->name('invitations.store');
-    Route::delete('/households/{household}/invitations/{invitation}/revoke', [InvitationController::class, 'revoke'])
-        ->name('invitations.revoke');
     Route::post('/invitations/accept', [InvitationController::class, 'accept'])
         ->name('invitations.accept');
     Route::post('/invitations/reject', [InvitationController::class, 'reject'])
