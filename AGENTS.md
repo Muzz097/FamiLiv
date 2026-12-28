@@ -1,88 +1,155 @@
-# FamiLiv — Shared Agent Instructions
+# FamiLiv — Agent Operating Instructions
 
-Read this file before every task. It is the single source of truth for all AI coding agents.
+> **Product:** FamiLiv — Family Resilience & Shared Responsibility Platform  
+> **Positioning:** Beyond Household Management. Towards Household Resilience.  
+> **Product promise:** Saat rencana berubah, rumah tetap berjalan.  
+> **Core innovation:** Household Continuity Engine  
+> **Primary workflow:** Understand → Anticipate → Rebalance → Continue
 
-## Product
-FamiLiv helps households coordinate responsibilities and recover when a member becomes unavailable. Core workflow: responsibilities + availability → dependency impact (Ripple Map) → explainable recovery options (Plan B) → recipient-approved Smart Handover.
+## 1. Mission
 
-It is not merely a chores checklist, calendar, chat app, or chatbot.
+FamiLiv membantu keluarga mengelola, membagi, dan menjaga kesinambungan tanggung jawab rumah tangga ketika kondisi atau ketersediaan anggota berubah. FamiLiv bukan sekadar aplikasi daftar tugas, kalender, atau pembagian pekerjaan berdasarkan jumlah tugas.
 
-## Locked stack
-- Laravel 13 + PHP
-- React 19 + TypeScript
-- Inertia 3
-- PostgreSQL
-- Tailwind CSS 4 + shadcn/ui
-- Motion for React
-- React Flow (`@xyflow/react`) when dependency mapping is implemented
-- Pest, Laravel Pint, ESLint, TypeScript strict mode
+Sistem harus membantu keluarga menjawab:
+1. Tanggung jawab apa yang ada dan siapa pemiliknya?
+2. Tanggung jawab mana yang terdampak ketika seseorang tidak tersedia?
+3. Apa konsekuensi langsung dan lanjutan dari perubahan tersebut?
+4. Siapa yang memiliki kapasitas untuk membantu?
+5. Alternatif apa yang layak, dan mengapa?
+6. Bagaimana tanggung jawab dialihkan dengan persetujuan serta konteks yang utuh?
 
-Do not introduce another framework, database, or infrastructure dependency without explaining why and asking the owner.
+Tujuan produk adalah membuat tanggung jawab lebih terlihat, lebih siap dialihkan, dan tidak terus-menerus jatuh kepada orang yang sama. Jangan mengubah tujuan ini menjadi optimasi produktivitas tanpa konteks manusia.
 
-## Product principles
-1. Human approval is required before a handover is confirmed.
-2. Explain why each recovery option is suggested.
-3. Fairness is contextual; equal task counts do not mean equal burden.
-4. Minimize personal data and isolate each household's records.
-5. Separate facts, assumptions, hypotheses, and future ideas.
-6. Never claim global novelty, impact, or performance without evidence.
-7. Do not call deterministic rules AI.
+## 2. Product principles — non-negotiable
 
-## MVP order
-1. Household setup and membership
-2. Responsibility CRUD and scheduling
-3. Member availability
-4. Responsibility dependencies
-5. Ripple Map impact analysis
-6. Plan B recovery suggestions
-7. Consent-based Smart Handover and event history
+- **Continuity over completion:** keberlanjutan tanggung jawab lebih penting daripada sekadar menghitung tugas selesai.
+- **Fairness is contextual:** jumlah tugas yang sama tidak berarti beban yang sama.
+- **Human consent:** rekomendasi tidak boleh otomatis mengubah pemilik tanggung jawab. Penerima harus menerima pengalihan.
+- **Explainability:** setiap rekomendasi harus menyertakan alasan, faktor yang dipertimbangkan, dan batasan.
+- **Family-confirmed dependencies:** Ripple Map hanya menggunakan relasi ketergantungan yang dibuat atau dikonfirmasi keluarga. Jangan mengarang hubungan sebab-akibat.
+- **No fake AI:** algoritma deterministik disebut rules/engine/scoring, bukan AI.
+- **Privacy by design:** data rumah tangga terisolasi; kumpulkan data minimum yang diperlukan.
+- **Respectful language:** hindari menyalahkan, mempermalukan, atau memberi label anggota sebagai malas/tidak adil.
+- **Accessible by default:** keyboard, screen reader, kontras, reduced motion, dan ukuran layar kecil harus dipertimbangkan.
+- **Evidence over claims:** jangan mengklaim peningkatan fairness, dampak sosial, atau performa tanpa hasil pengujian.
 
-Later: RATA insights, Household Pulse, Playbooks, Agreement/Decision Memory, Weekly Reflection, PWA enhancements.
+## 3. Locked technology stack
 
-## Visual identity
-Editorial Contemporary: distinctive, human, premium.
-- Midnight Blue `#102B46`
-- Editorial Blue `#3478D4`
-- Forest Green `#16785F`
-- Mint `#BDE8D5`
-- Paper White `#F4F2EB`
-- Warm Orange `#E8A16C`
+| Layer | Decision |
+|---|---|
+| Backend | Laravel 13 + PHP |
+| Frontend | React 19 + TypeScript |
+| Integration | Inertia 3 |
+| Database | PostgreSQL |
+| Styling | Tailwind CSS 4 |
+| UI components | shadcn/ui, customized to FamiLiv |
+| Motion | Motion for React |
+| Dependency graph | React Flow (`@xyflow/react`) |
+| Charts | Recharts, only where they clarify data |
+| Backend tests | Pest |
+| PHP quality | Laravel Pint |
+| Frontend quality | ESLint + TypeScript strict |
 
-Use semantic, contrast-safe tokens. Avoid generic SaaS dashboards, gradient-heavy hero sections, glassmorphism, decorative blobs, fake metrics, emoji icons, and purposeless animation. Respect reduced-motion settings. Desktop and mobile are first-class.
+Do not introduce Supabase, a separate Node backend, or a second API architecture. Laravel owns business rules, authorization, validation, and persistence. Inertia connects Laravel page responses to React views.
 
-UI UX Pro Max is a design assistant, not the authority on FamiLiv's brand. Apply its UX/accessibility guidance while preserving the product's locked visual direction.
+## 4. Source-of-truth documents
 
-## Engineering rules
-- Modular monolith. Laravel owns business rules, validation, authorization, and persistence.
-- Thin controllers; use Form Requests, Policies, Eloquent relationships, focused Actions/Services.
-- Use migrations, explicit constraints, and transactions for multi-record state changes.
-- Keep React components typed; avoid `any`.
-- Keep business logic out of React.
-- Never trust household/user IDs supplied by the browser.
-- Add/update tests for meaningful behavior.
-- Handle loading, empty, error, success, and permission-denied states.
-- Explain decisions in beginner-friendly language.
+Read these before implementing a feature:
+- `docs/PRODUCT_BRIEF.md` — product purpose, users, scope, product modules.
+- `docs/ARCHITECTURE.md` — application boundaries and technical patterns.
+- `docs/WORKFLOW.md` — end-to-end user and system workflows.
+- `docs/DOMAIN_MODEL.md` — entities, relationships, invariants, lifecycle states.
+- `docs/ALGORITHMS.md` — Ripple propagation, Plan B ranking, RATA calculations.
+- `docs/DESIGN_SYSTEM.md` — visual identity, tokens, interaction and motion.
+- `docs/QUALITY_GATES.md` — acceptance and review requirements.
+- `docs/ROADMAP.md` — implementation order and scope control.
 
-## Multi-agent protocol
-Before editing:
-1. Inspect repository tree, git status, and relevant files.
-2. Read this file and the relevant skill in `.agents/skills/`.
-3. State intended files and acceptance criteria.
-4. Check for conflicting agent work.
+If a document conflicts with this file, stop and report the conflict rather than silently choosing. Record approved changes in a decision note.
 
-After editing:
-1. Summarize files changed and rationale.
-2. List commands actually run and exact results.
-3. List tests not run and why.
-4. Identify assumptions, risks, and follow-up work.
+## 5. MVP priorities
 
-One task = one bounded change set. Do not perform unrelated refactors. Ask before destructive commands, dependency upgrades, database resets, deployment, or broad rewrites. Never claim a test passed unless it was actually run.
+### Must work
+1. Authentication and household onboarding.
+2. Household membership and roles.
+3. Responsibility creation and management.
+4. Availability management.
+5. Explicit responsibility dependencies.
+6. Ripple Map impact propagation.
+7. Plan B simulation with explainable alternatives.
+8. Smart Handover proposal, recipient consent, and history.
 
-## Skills index
-- Product planning: `.agents/skills/product-thinking/SKILL.md`
-- Laravel/backend/database: `.agents/skills/laravel-engineering/SKILL.md`
-- React/UI/accessibility: `.agents/skills/react-interface/SKILL.md`
-- Code review: `.agents/skills/quality-review/SKILL.md`
-- UI UX Pro Max: `.agents/skills/ui-ux-pro-max/` (installed separately using its official CLI)
+### Competition MVP, after core works
+- Household Pulse dashboard.
+- RATA Engine basic workload insights.
+- Responsive refinement, motion, accessibility, security and performance checks.
 
-Agents that do not automatically discover `.agents/skills/` must open the relevant skill file explicitly. Do not create duplicate skill directories.
+### Later, not MVP blockers
+Family Playbooks, Weekly Reflection, Agreement/Decision Memory, PWA/offline, Home Display, Voice, Circle, and broader predictive intelligence.
+
+Do not build future modules before the core continuity scenario works end-to-end.
+
+## 6. Engineering rules
+
+### Backend
+- Use Laravel conventions, Form Requests, Policies, Eloquent relationships, Actions/Services where they clarify domain operations, and database transactions for multi-step state changes.
+- Controllers remain thin: authorize, validate, invoke an application action, return an Inertia response/redirect.
+- Enforce authorization on the server for every read and write.
+- Derive the active user from the authenticated session. Never trust browser-supplied `user_id` or `household_id` as proof of access.
+- Scope household-owned records through an authorized household context and verify ownership at every relationship boundary.
+- Use foreign keys, unique constraints, indexes, and appropriate delete behavior.
+- Avoid N+1 queries and unbounded relationship loading.
+- Use explicit state transitions; do not allow arbitrary status mutation.
+
+### Frontend
+- React 19 + TypeScript strict. Avoid `any`; model domain states with discriminated unions where useful.
+- React presents state and gathers user intent; it does not own authoritative business rules.
+- Use Inertia forms/navigation patterns consistently.
+- Keep components focused and reusable without over-abstracting.
+- Handle loading, empty, error, success, disabled, permission-denied, and stale-data states.
+- Use React Flow for dependency visualization, not as the source of truth for dependencies.
+- Use Motion for meaningful state transitions; respect `prefers-reduced-motion`.
+
+### Database and consistency
+- Use migrations as the schema source of truth.
+- Use transactions and row locking where concurrent approval or state changes could conflict.
+- Preserve handover and responsibility history needed for auditability.
+- Store timestamps consistently; display them in the household's chosen/local timezone.
+- Never silently overwrite a recipient's rejection or a stale proposal.
+
+## 7. Security and privacy
+
+- Every household query must be authorized and household-scoped.
+- A member may access only households to which they belong and records permitted by their role.
+- Validate user input server-side; escape/render user content safely.
+- Protect state-changing routes with Laravel's standard CSRF/auth protections.
+- Do not expose secrets, internal identifiers unnecessarily, or other households' data in props, logs, exports, or errors.
+- Minimize sensitive personal information. Availability should capture only what is needed to coordinate responsibilities.
+- Do not infer or store medical diagnoses. A user may choose a broad reason such as “unavailable” without disclosing details.
+- Log meaningful state changes, not unnecessary personal narratives.
+
+## 8. Multi-agent protocol
+
+Before work:
+1. Inspect repository status and relevant files.
+2. Read this file and the relevant skill(s).
+3. Identify the exact files to change and acceptance criteria.
+4. Check whether another agent owns the same files.
+
+During work:
+- One agent owns a file or tightly scoped task at a time.
+- Other agents may review but should not concurrently edit the same files.
+- Do not create a parallel implementation of an existing module.
+- Do not modify environment secrets or perform destructive operations.
+
+After work, report:
+- Files changed.
+- Behavior implemented.
+- Commands/tests actually run and their results.
+- Known limitations, assumptions, and risks.
+- Any required follow-up.
+
+Never claim a test passed if it was not run. Never deploy, upgrade major dependencies, reset databases, or perform destructive Git operations without explicit approval.
+
+## 9. Definition of done
+
+A feature is not done merely because its happy path renders. It must satisfy the relevant product behavior, authorization, validation, persistence, error/empty/loading states, responsive behavior, accessibility, tests, and documentation requirements in `docs/QUALITY_GATES.md`.
