@@ -65,6 +65,7 @@ class ResponsibilityDependencyController extends Controller
 
     public function show(Household $household, ResponsibilityDependency $dependency)
     {
+        abort_unless($dependency->household_id === $household->id, 404);
         $this->authorize('view', $dependency);
 
         $dependency->load([
@@ -82,6 +83,7 @@ class ResponsibilityDependencyController extends Controller
 
     public function confirm(Household $household, ResponsibilityDependency $dependency)
     {
+        abort_unless($dependency->household_id === $household->id, 404);
         $this->authorize('confirm', $dependency);
 
         $action = new ConfirmResponsibilityDependencyAction;
@@ -93,6 +95,7 @@ class ResponsibilityDependencyController extends Controller
 
     public function destroy(Household $household, ResponsibilityDependency $dependency)
     {
+        abort_unless($dependency->household_id === $household->id, 404);
         $this->authorize('delete', $dependency);
 
         $dependency->delete();

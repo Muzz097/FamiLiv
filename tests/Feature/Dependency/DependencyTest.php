@@ -7,7 +7,6 @@ use App\Models\HouseholdMembership;
 use App\Models\Responsibility;
 use App\Models\ResponsibilityDependency;
 use App\Models\User;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Tests\TestCase;
 
 class DependencyTest extends TestCase
@@ -128,9 +127,7 @@ class DependencyTest extends TestCase
         ]);
 
         // Attempt to create reverse dependency (would create cycle)
-        $this->expectException(\InvalidArgumentException::class);
-
-        $this->post(
+        $response = $this->post(
             route('households.dependencies.store', $this->household),
             [
                 'source_responsibility_id' => $this->responsibility2->id,
@@ -138,6 +135,61 @@ class DependencyTest extends TestCase
                 'relation_type' => 'must_complete_first',
             ]
         );
+
+        $response->assertStatus(409);
+        $this->assertDatabaseMissing('responsibility_dependencies', [
+            'source_responsibility_id' => $this->responsibility2->id,
+            'dependent_responsibility_id' => $this->responsibility1->id,
+        ]);
+    }
+
+    public function test_indirect_cycle_prevention(): void
+    {
+        $responsibility3 = Responsibility::factory()
+            ->for($this->household)
+            ->for($this->memberMembership, 'owner')
+            ->for($this->user, 'createdBy')
+            ->create(['title' => 'Follow up']);
+
+        $this->actingAs($this->user);
+
+        // Build a valid chain A -> B -> C
+        $this->post(
+            route('households.dependencies.store', $this->household),
+            [
+                'source_responsibility_id' => $this->responsibility1->id,
+                'dependent_responsibility_id' => $this->responsibility2->id,
+                'relation_type' => 'must_complete_first',
+            ]
+        )->assertRedirect();
+
+        $this->post(
+            route('households.dependencies.store', $this->household),
+            [
+                'source_responsibility_id' => $this->responsibility2->id,
+                'dependent_responsibility_id' => $responsibility3->id,
+                'relation_type' => 'must_complete_first',
+            ]
+        )->assertRedirect();
+
+        $this->assertDatabaseCount('responsibility_dependencies', 2);
+
+        // Attempt to close the loop C -> A
+        $response = $this->post(
+            route('households.dependencies.store', $this->household),
+            [
+                'source_responsibility_id' => $responsibility3->id,
+                'dependent_responsibility_id' => $this->responsibility1->id,
+                'relation_type' => 'must_complete_first',
+            ]
+        );
+
+        $response->assertStatus(409);
+        $this->assertDatabaseCount('responsibility_dependencies', 2);
+        $this->assertDatabaseMissing('responsibility_dependencies', [
+            'source_responsibility_id' => $responsibility3->id,
+            'dependent_responsibility_id' => $this->responsibility1->id,
+        ]);
     }
 
     public function test_dependency_isolation_across_households(): void
@@ -161,9 +213,7 @@ class DependencyTest extends TestCase
         $this->actingAs($this->user);
 
         // Try to create dependency between different households
-        $this->expectException(ModelNotFoundException::class);
-
-        $this->post(
+        $response = $this->post(
             route('households.dependencies.store', $this->household),
             [
                 'source_responsibility_id' => $this->responsibility1->id,
@@ -171,6 +221,9 @@ class DependencyTest extends TestCase
                 'relation_type' => 'must_complete_first',
             ]
         );
+
+        $response->assertNotFound();
+        $this->assertDatabaseCount('responsibility_dependencies', 0);
     }
 
     public function test_dependency_confirmation_by_creator(): void
@@ -249,6 +302,88 @@ class DependencyTest extends TestCase
         );
 
         $this->assertDatabaseMissing('responsibility_dependencies', [
+            'id' => $dependency->id,
+        ]);
+    }
+
+    public function test_dependency_show_returns_404_when_route_household_mismatches(): void
+    {
+        $dependency = ResponsibilityDependency::create([
+            'household_id' => $this->household->id,
+            'source_responsibility_id' => $this->responsibility1->id,
+            'dependent_responsibility_id' => $this->responsibility2->id,
+            'created_by' => $this->user->id,
+        ]);
+
+        $otherHousehold = Household::factory()
+            ->for($this->user, 'creator')
+            ->create();
+
+        HouseholdMembership::factory()
+            ->for($otherHousehold)
+            ->for($this->user, 'user')
+            ->owner()
+            ->create();
+
+        $this->actingAs($this->user);
+
+        $this->get(route('households.dependencies.show', [$otherHousehold, $dependency]))
+            ->assertNotFound();
+    }
+
+    public function test_dependency_confirm_returns_404_when_route_household_mismatches(): void
+    {
+        $dependency = ResponsibilityDependency::create([
+            'household_id' => $this->household->id,
+            'source_responsibility_id' => $this->responsibility1->id,
+            'dependent_responsibility_id' => $this->responsibility2->id,
+            'created_by' => $this->user->id,
+        ]);
+
+        $otherHousehold = Household::factory()
+            ->for($this->user, 'creator')
+            ->create();
+
+        HouseholdMembership::factory()
+            ->for($otherHousehold)
+            ->for($this->user, 'user')
+            ->owner()
+            ->create();
+
+        $this->actingAs($this->user);
+
+        $this->post(route('households.dependencies.confirm', [$otherHousehold, $dependency]))
+            ->assertNotFound();
+
+        $this->assertNull($dependency->fresh()->confirmed_at);
+        $this->assertNull($dependency->fresh()->confirmed_by);
+    }
+
+    public function test_dependency_destroy_returns_404_when_route_household_mismatches(): void
+    {
+        $dependency = ResponsibilityDependency::create([
+            'household_id' => $this->household->id,
+            'source_responsibility_id' => $this->responsibility1->id,
+            'dependent_responsibility_id' => $this->responsibility2->id,
+            'created_by' => $this->user->id,
+        ]);
+
+        $otherHousehold = Household::factory()
+            ->for($this->user, 'creator')
+            ->create();
+
+        HouseholdMembership::factory()
+            ->for($otherHousehold)
+            ->for($this->user, 'user')
+            ->owner()
+            ->create();
+
+        $this->actingAs($this->user);
+
+        $this->delete(route('households.dependencies.destroy', [$otherHousehold, $dependency]))
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('responsibility_dependencies', [
             'id' => $dependency->id,
         ]);
     }

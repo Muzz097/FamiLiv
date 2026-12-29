@@ -2,6 +2,7 @@
 
 namespace App\Actions\Dependency;
 
+use App\Exceptions\DependencyCycleException;
 use App\Models\Household;
 use App\Models\ResponsibilityDependency;
 use App\Models\User;
@@ -25,6 +26,9 @@ class CreateResponsibilityDependencyAction
             $relationType,
             $explanation,
         ) {
+            // Serialize dependency creation per household to avoid concurrent cycle races.
+            Household::whereKey($household->id)->lockForUpdate()->firstOrFail();
+
             // Verify both responsibilities belong to household
             $household->responsibilities()
                 ->where('id', $sourceResponsibilityId)
@@ -34,14 +38,12 @@ class CreateResponsibilityDependencyAction
                 ->where('id', $dependentResponsibilityId)
                 ->firstOrFail();
 
-            // Check for existing dependency in opposite direction (cycle prevention)
-            $reverseDependency = ResponsibilityDependency::where('household_id', $household->id)
-                ->where('source_responsibility_id', $dependentResponsibilityId)
-                ->where('dependent_responsibility_id', $sourceResponsibilityId)
-                ->exists();
-
-            if ($reverseDependency) {
-                throw new \InvalidArgumentException('Creating this dependency would create a cycle.');
+            if ($this->wouldCreateCycle(
+                $household,
+                $sourceResponsibilityId,
+                $dependentResponsibilityId,
+            )) {
+                throw new DependencyCycleException('Creating this dependency would create a cycle.');
             }
 
             return ResponsibilityDependency::create([
@@ -53,5 +55,50 @@ class CreateResponsibilityDependencyAction
                 'created_by' => $user->id,
             ]);
         });
+    }
+
+    /**
+     * Detect direct and indirect cycles in the household dependency graph.
+     *
+     * Adding an edge source -> dependent creates a cycle when a path from
+     * dependent back to source already exists.
+     */
+    private function wouldCreateCycle(
+        Household $household,
+        int $sourceResponsibilityId,
+        int $dependentResponsibilityId,
+    ): bool {
+        $dependencies = ResponsibilityDependency::where('household_id', $household->id)
+            ->get(['source_responsibility_id', 'dependent_responsibility_id']);
+
+        $adjacency = [];
+        foreach ($dependencies as $dependency) {
+            $adjacency[(int) $dependency->source_responsibility_id][] = (int) $dependency->dependent_responsibility_id;
+        }
+
+        $queue = [$dependentResponsibilityId];
+        $visited = [];
+
+        while ($queue !== []) {
+            $current = array_shift($queue);
+
+            if ($current === $sourceResponsibilityId) {
+                return true;
+            }
+
+            if (isset($visited[$current])) {
+                continue;
+            }
+
+            $visited[$current] = true;
+
+            foreach ($adjacency[$current] ?? [] as $next) {
+                if (! isset($visited[$next])) {
+                    $queue[] = $next;
+                }
+            }
+        }
+
+        return false;
     }
 }

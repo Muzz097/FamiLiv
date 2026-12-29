@@ -6,7 +6,6 @@ use App\Models\Household;
 use App\Models\HouseholdMembership;
 use App\Models\Responsibility;
 use App\Models\User;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Tests\TestCase;
 
 class ResponsibilityTest extends TestCase
@@ -116,8 +115,6 @@ class ResponsibilityTest extends TestCase
     {
         $this->actingAs($this->user);
 
-        $this->expectException(ModelNotFoundException::class);
-
         $response = $this->post(
             route('households.responsibilities.store', $this->household),
             [
@@ -127,6 +124,12 @@ class ResponsibilityTest extends TestCase
                 'status' => 'planned',
             ]
         );
+
+        $response->assertNotFound();
+        $this->assertDatabaseMissing('responsibilities', [
+            'household_id' => $this->household->id,
+            'title' => 'Invalid task',
+        ]);
     }
 
     public function test_backup_member_must_differ_from_owner(): void
@@ -149,7 +152,8 @@ class ResponsibilityTest extends TestCase
 
     public function test_non_member_cannot_view_responsibility(): void
     {
-        $this->actingAs($this->otherUser);
+        $nonMember = User::factory()->create();
+        $this->actingAs($nonMember);
 
         $responsibility = Responsibility::factory()
             ->for($this->household)
