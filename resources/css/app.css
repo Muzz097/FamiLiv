@@ -126,4 +126,41 @@
         white-space: nowrap;
         border-width: 0;
     }
+
+    .living-story {
+        transition: background-color 640ms ease;
+    }
+
+    .story-sheet {
+        position: relative;
+        border-radius: 2px;
+        background-color: rgba(244, 242, 235, 0.94);
+        color: #102b46;
+        box-shadow: 0 30px 70px -42px rgba(16, 43, 70, 0.72);
+    }
+
+    .story-sheet::before {
+        content: '';
+        position: absolute;
+        top: 1.15rem;
+        bottom: 1.15rem;
+        left: 0;
+        width: 3px;
+        background: #102b46;
+    }
+
+    .story-grain {
+        pointer-events: none;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.55'/></svg>");
+        background-size: 180px 180px;
+        opacity: 0.22;
+        mix-blend-mode: multiply;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        .story-grain {
+            opacity: 0.16;
+            mix-blend-mode: overlay;
+        }
+    }
 }

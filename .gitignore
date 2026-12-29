@@ -21,3 +21,9 @@ database/*.sqlite
 database/*.sqlite-*
 .phpunit.result.cache
 *.cache
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
