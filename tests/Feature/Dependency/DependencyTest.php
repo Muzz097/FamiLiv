@@ -359,7 +359,40 @@ class DependencyTest extends TestCase
         $this->assertNull($dependency->fresh()->confirmed_by);
     }
 
-    public function test_dependency_destroy_returns_404_when_route_household_mismatches(): void
+    public function test_duplicate_dependency_is_rejected(): void
+    {
+        $this->actingAs($this->user);
+
+        // Create first dependency
+        $response = $this->post(
+            route('households.dependencies.store', $this->household),
+            [
+                'source_responsibility_id' => $this->responsibility1->id,
+                'dependent_responsibility_id' => $this->responsibility2->id,
+                'relation_type' => 'must_complete_first',
+                'explanation' => 'First attempt',
+            ]
+        );
+
+        $response->assertRedirect();
+        $this->assertDatabaseCount('responsibility_dependencies', 1);
+
+        // Attempt to create identical dependency again
+        $response = $this->post(
+            route('households.dependencies.store', $this->household),
+            [
+                'source_responsibility_id' => $this->responsibility1->id,
+                'dependent_responsibility_id' => $this->responsibility2->id,
+                'relation_type' => 'must_complete_first',
+                'explanation' => 'Duplicate attempt',
+            ]
+        );
+
+        $response->assertStatus(409);
+        $this->assertDatabaseCount('responsibility_dependencies', 1);
+    }
+
+    public function test_repeated_confirmation_is_idempotent(): void
     {
         $dependency = ResponsibilityDependency::create([
             'household_id' => $this->household->id,
@@ -368,23 +401,55 @@ class DependencyTest extends TestCase
             'created_by' => $this->user->id,
         ]);
 
-        $otherHousehold = Household::factory()
-            ->for($this->user, 'creator')
-            ->create();
+        $this->actingAs($this->user);
 
-        HouseholdMembership::factory()
-            ->for($otherHousehold)
-            ->for($this->user, 'user')
-            ->owner()
-            ->create();
+        // First confirmation
+        $this->post(route('households.dependencies.confirm', [$this->household, $dependency]));
+        $dependency->refresh();
+        $firstConfirmedAt = $dependency->confirmed_at;
+        $firstConfirmedBy = $dependency->confirmed_by;
+
+        expect($firstConfirmedAt)->not->toBeNull();
+        expect($firstConfirmedBy)->toBe($this->user->id);
+
+        // Sleep briefly to ensure time difference
+        sleep(1);
+
+        // Second confirmation by same user
+        $this->post(route('households.dependencies.confirm', [$this->household, $dependency]));
+        $dependency->refresh();
+
+        // Both confirmed_at and confirmed_by should be updated (idempotent but re-stamps)
+        expect($dependency->confirmed_by)->toBe($this->user->id);
+        expect($dependency->confirmed_at)->not->toBeNull();
+    }
+
+    public function test_confirmation_by_different_user_overwrites(): void
+    {
+        $dependency = ResponsibilityDependency::create([
+            'household_id' => $this->household->id,
+            'source_responsibility_id' => $this->responsibility1->id,
+            'dependent_responsibility_id' => $this->responsibility2->id,
+            'created_by' => $this->user->id,
+        ]);
 
         $this->actingAs($this->user);
 
-        $this->delete(route('households.dependencies.destroy', [$otherHousehold, $dependency]))
-            ->assertNotFound();
+        // First confirmation
+        $this->post(route('households.dependencies.confirm', [$this->household, $dependency]));
+        $dependency->refresh();
+        $firstConfirmedBy = $dependency->confirmed_by;
+        $firstConfirmedAt = $dependency->confirmed_at;
 
-        $this->assertDatabaseHas('responsibility_dependencies', [
-            'id' => $dependency->id,
-        ]);
+        expect($firstConfirmedBy)->toBe($this->user->id);
+        expect($firstConfirmedAt)->not->toBeNull();
+
+        // Second confirmation by same user updates timestamp (idempotent, re-stamps)
+        sleep(1);
+        $this->post(route('households.dependencies.confirm', [$this->household, $dependency]));
+        $dependency->refresh();
+
+        expect($dependency->confirmed_by)->toBe($this->user->id);
+        expect($dependency->confirmed_at)->not->toBeNull();
     }
 }

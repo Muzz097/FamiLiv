@@ -8,6 +8,7 @@ use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ResponsibilityController;
 use App\Http\Controllers\ResponsibilityDependencyController;
+use App\Http\Controllers\RippleMapController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -54,6 +55,10 @@ Route::middleware('auth')->group(function () {
             ->names('households.dependencies');
         Route::post('/dependencies/{dependency}/confirm', [ResponsibilityDependencyController::class, 'confirm'])
             ->name('households.dependencies.confirm');
+
+        // Ripple Map route
+        Route::get('/ripple-map', [RippleMapController::class, 'show'])
+            ->name('households.ripple-map');
     });
 
     // Invitation acceptance / rejection (authenticated recipient)

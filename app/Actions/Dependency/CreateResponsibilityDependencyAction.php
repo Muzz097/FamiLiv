@@ -6,6 +6,7 @@ use App\Exceptions\DependencyCycleException;
 use App\Models\Household;
 use App\Models\ResponsibilityDependency;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 class CreateResponsibilityDependencyAction
@@ -46,14 +47,19 @@ class CreateResponsibilityDependencyAction
                 throw new DependencyCycleException('Creating this dependency would create a cycle.');
             }
 
-            return ResponsibilityDependency::create([
-                'household_id' => $household->id,
-                'source_responsibility_id' => $sourceResponsibilityId,
-                'dependent_responsibility_id' => $dependentResponsibilityId,
-                'relation_type' => $relationType,
-                'explanation' => $explanation,
-                'created_by' => $user->id,
-            ]);
+            try {
+                return ResponsibilityDependency::create([
+                    'household_id' => $household->id,
+                    'source_responsibility_id' => $sourceResponsibilityId,
+                    'dependent_responsibility_id' => $dependentResponsibilityId,
+                    'relation_type' => $relationType,
+                    'explanation' => $explanation,
+                    'created_by' => $user->id,
+                ]);
+            } catch (UniqueConstraintViolationException $e) {
+                // Duplicate dependency already exists; treat as conflict
+                throw new DependencyCycleException('This dependency already exists.');
+            }
         });
     }
 
