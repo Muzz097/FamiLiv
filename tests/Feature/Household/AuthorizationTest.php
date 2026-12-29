@@ -3,6 +3,7 @@
 use App\Actions\Household\CreateHouseholdAction;
 use App\Models\HouseholdMembership;
 use App\Models\User;
+use Inertia\Testing\AssertableInertia;
 
 describe('Household Authorization', function () {
     test('user cannot view household they are not member of', function () {
@@ -13,9 +14,8 @@ describe('Household Authorization', function () {
 
         $this->actingAs($stranger);
 
-        expect(function () use ($household) {
-            $this->get(route('households.show', $household));
-        })->not->toThrow();
+        $this->get(route('households.show', $household))
+            ->assertForbidden();
     });
 
     test('user can view household they are member of', function () {
@@ -101,11 +101,13 @@ describe('Household Authorization', function () {
         $this->actingAs($user1);
         $response = $this->get(route('households.index'));
 
-        $households = $response['props']['households'] ?? [];
-        $householdIds = collect($households)->pluck('id')->toArray();
+        $response->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Household/Index')
+            ->has('households', 1)
+            ->where('households.0.id', $household1->id)
+        );
 
-        expect($householdIds)->toContain($household1->id);
-        expect($householdIds)->not->toContain($household2->id);
+        expect($household2->id)->not->toBe($household1->id);
     });
 
     test('cross-household access is denied', function () {

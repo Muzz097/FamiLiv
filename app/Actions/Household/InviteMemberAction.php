@@ -2,9 +2,12 @@
 
 namespace App\Actions\Household;
 
+use App\Mail\HouseholdInvitationMail;
 use App\Models\Household;
 use App\Models\HouseholdInvitation;
 use App\Models\User;
+use Illuminate\Support\Facades\Mail;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 class InviteMemberAction
 {
@@ -28,7 +31,7 @@ class InviteMemberAction
             ->first();
 
         if (! $membership || ! $membership->isOwner()) {
-            throw new \UnauthorizedHttpException(null, 'Only household owners can invite members.');
+            throw new UnauthorizedHttpException('', 'Only household owners can invite members.');
         }
 
         // Check if email already has active membership in this household
@@ -41,6 +44,16 @@ class InviteMemberAction
 
         if ($existingMember) {
             throw new \InvalidArgumentException('User is already a member of this household.');
+        }
+
+        // Prevent duplicate pending invitations for the same email.
+        $existingInvitation = $household->invitations()
+            ->where('email', $email)
+            ->pending()
+            ->first();
+
+        if ($existingInvitation) {
+            throw new \InvalidArgumentException('A pending invitation already exists for this email.');
         }
 
         // Generate and hash token
@@ -58,7 +71,12 @@ class InviteMemberAction
             'created_by' => $inviter->id,
         ]);
 
-        // Return invitation with plain token (only time it's exposed)
+        $invitation->loadMissing('household', 'creator');
+
+        // Send invite email with the plain token only in the link.
+        Mail::to($email)->send(new HouseholdInvitationMail($invitation, $plainToken));
+
+        // Return invitation with plain token (only time it's exposed in memory)
         $invitation->plain_token = $plainToken;
 
         return $invitation;

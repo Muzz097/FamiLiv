@@ -1,18 +1,28 @@
-import DangerButton from '@/Components/DangerButton';
-import InputError from '@/Components/InputError';
-import InputLabel from '@/Components/InputLabel';
-import Modal from '@/Components/Modal';
-import SecondaryButton from '@/Components/SecondaryButton';
-import TextInput from '@/Components/TextInput';
+import { Button } from '@/components/ui/button';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 import { useForm } from '@inertiajs/react';
-import { FormEventHandler, useRef, useState } from 'react';
+import { Trash2 } from 'lucide-react';
+import type { FormEventHandler } from 'react';
+import { useRef, useState } from 'react';
 
-export default function DeleteUserForm({
-    className = '',
-}: {
-    className?: string;
-}) {
-    const [confirmingUserDeletion, setConfirmingUserDeletion] = useState(false);
+export default function DeleteUserForm() {
+    const [confirming, setConfirming] = useState(false);
     const passwordInput = useRef<HTMLInputElement>(null);
 
     const {
@@ -27,98 +37,111 @@ export default function DeleteUserForm({
         password: '',
     });
 
-    const confirmUserDeletion = () => {
-        setConfirmingUserDeletion(true);
+    const closeModal = () => {
+        setConfirming(false);
+        clearErrors();
+        reset();
     };
 
-    const deleteUser: FormEventHandler = (e) => {
-        e.preventDefault();
+    const deleteUser: FormEventHandler = (event) => {
+        event.preventDefault();
 
         destroy(route('profile.destroy'), {
             preserveScroll: true,
             onSuccess: () => closeModal(),
             onError: () => passwordInput.current?.focus(),
-            onFinish: () => reset(),
+            onFinish: () => reset('password'),
         });
     };
 
-    const closeModal = () => {
-        setConfirmingUserDeletion(false);
-
-        clearErrors();
-        reset();
-    };
-
     return (
-        <section className={`space-y-6 ${className}`}>
-            <header>
-                <h2 className="text-lg font-medium text-gray-900">
-                    Delete Account
-                </h2>
+        <Card className="border-danger/30">
+            <CardHeader>
+                <CardTitle className="text-danger">Delete account</CardTitle>
+                <CardDescription>
+                    Once your account is deleted, its resources and data will be
+                    permanently removed. Household records that belong to other
+                    members are not deleted with your account.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <Button
+                    type="button"
+                    variant="destructive"
+                    onClick={() => setConfirming(true)}
+                >
+                    <Trash2 aria-hidden="true" />
+                    Delete account
+                </Button>
+            </CardContent>
 
-                <p className="mt-1 text-sm text-gray-600">
-                    Once your account is deleted, all of its resources and data
-                    will be permanently deleted. Before deleting your account,
-                    please download any data or information that you wish to
-                    retain.
-                </p>
-            </header>
+            <Dialog
+                open={confirming}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        closeModal();
+                    } else {
+                        setConfirming(true);
+                    }
+                }}
+            >
+                <DialogContent>
+                    <form
+                        onSubmit={deleteUser}
+                        className="space-y-5"
+                        noValidate
+                    >
+                        <DialogHeader>
+                            <DialogTitle>
+                                Delete your account permanently?
+                            </DialogTitle>
+                            <DialogDescription>
+                                Enter your password to confirm. This action
+                                cannot be undone.
+                            </DialogDescription>
+                        </DialogHeader>
 
-            <DangerButton onClick={confirmUserDeletion}>
-                Delete Account
-            </DangerButton>
+                        <Field
+                            label="Password"
+                            htmlFor="delete_password"
+                            error={errors.password}
+                            required
+                        >
+                            <Input
+                                id="delete_password"
+                                ref={passwordInput}
+                                type="password"
+                                name="password"
+                                value={data.password}
+                                autoComplete="current-password"
+                                onChange={(event) =>
+                                    setData('password', event.target.value)
+                                }
+                            />
+                        </Field>
 
-            <Modal show={confirmingUserDeletion} onClose={closeModal}>
-                <form onSubmit={deleteUser} className="p-6">
-                    <h2 className="text-lg font-medium text-gray-900">
-                        Are you sure you want to delete your account?
-                    </h2>
-
-                    <p className="mt-1 text-sm text-gray-600">
-                        Once your account is deleted, all of its resources and
-                        data will be permanently deleted. Please enter your
-                        password to confirm you would like to permanently delete
-                        your account.
-                    </p>
-
-                    <div className="mt-6">
-                        <InputLabel
-                            htmlFor="password"
-                            value="Password"
-                            className="sr-only"
-                        />
-
-                        <TextInput
-                            id="password"
-                            type="password"
-                            name="password"
-                            ref={passwordInput}
-                            value={data.password}
-                            onChange={(e) =>
-                                setData('password', e.target.value)
-                            }
-                            className="mt-1 block w-3/4"
-                            isFocused
-                            placeholder="Password"
-                        />
-
-                        <InputError
-                            message={errors.password}
-                            className="mt-2"
-                        />
-                    </div>
-
-                    <div className="mt-6 flex justify-end">
-                        <SecondaryButton onClick={closeModal}>
-                            Cancel
-                        </SecondaryButton>
-
-                        <DangerButton className="ms-3" disabled={processing}>
-                            Delete Account
-                        </DangerButton>
-                    </div>
-                </form>
-            </Modal>
-        </section>
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={closeModal}
+                                disabled={processing}
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                type="submit"
+                                variant="destructive"
+                                disabled={processing}
+                            >
+                                {processing
+                                    ? 'Deleting…'
+                                    : 'Delete account permanently'}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+        </Card>
     );
 }

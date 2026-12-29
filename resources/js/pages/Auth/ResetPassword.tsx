@@ -1,10 +1,9 @@
-import InputError from '@/Components/InputError';
-import InputLabel from '@/Components/InputLabel';
-import PrimaryButton from '@/Components/PrimaryButton';
-import TextInput from '@/Components/TextInput';
-import GuestLayout from '@/Layouts/GuestLayout';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import GuestLayout from '@/layouts/GuestLayout';
 import { Head, useForm } from '@inertiajs/react';
-import { FormEventHandler } from 'react';
+import type { FormEventHandler } from 'react';
 
 export default function ResetPassword({
     token,
@@ -14,15 +13,14 @@ export default function ResetPassword({
     email: string;
 }) {
     const { data, setData, post, processing, errors, reset } = useForm({
-        token: token,
-        email: email,
+        token,
+        email,
         password: '',
         password_confirmation: '',
     });
 
-    const submit: FormEventHandler = (e) => {
-        e.preventDefault();
-
+    const submit: FormEventHandler = (event) => {
+        event.preventDefault();
         post(route('password.store'), {
             onFinish: () => reset('password', 'password_confirmation'),
         });
@@ -30,70 +28,86 @@ export default function ResetPassword({
 
     return (
         <GuestLayout>
-            <Head title="Reset Password" />
+            <Head title="Choose a new password" />
 
-            <form onSubmit={submit}>
-                <div>
-                    <InputLabel htmlFor="email" value="Email" />
+            <div className="mb-8">
+                <p className="text-ink-muted font-mono text-[11px] font-medium tracking-[0.18em] uppercase">
+                    Account recovery
+                </p>
+                <h1 className="text-ink mt-2 text-3xl leading-tight font-semibold sm:text-4xl">
+                    Choose a new password
+                </h1>
+            </div>
 
-                    <TextInput
+            <form onSubmit={submit} className="space-y-5" noValidate>
+                <input type="hidden" name="token" value={data.token} />
+
+                <Field
+                    label="Email address"
+                    htmlFor="email"
+                    error={errors.email}
+                    required
+                >
+                    <Input
                         id="email"
                         type="email"
                         name="email"
                         value={data.email}
-                        className="mt-1 block w-full"
                         autoComplete="username"
-                        onChange={(e) => setData('email', e.target.value)}
+                        required
+                        onChange={(event) =>
+                            setData('email', event.target.value)
+                        }
                     />
+                </Field>
 
-                    <InputError message={errors.email} className="mt-2" />
-                </div>
-
-                <div className="mt-4">
-                    <InputLabel htmlFor="password" value="Password" />
-
-                    <TextInput
+                <Field
+                    label="New password"
+                    htmlFor="password"
+                    error={errors.password}
+                    required
+                >
+                    <Input
                         id="password"
                         type="password"
                         name="password"
                         value={data.password}
-                        className="mt-1 block w-full"
                         autoComplete="new-password"
-                        isFocused={true}
-                        onChange={(e) => setData('password', e.target.value)}
+                        autoFocus
+                        required
+                        onChange={(event) =>
+                            setData('password', event.target.value)
+                        }
                     />
+                </Field>
 
-                    <InputError message={errors.password} className="mt-2" />
-                </div>
-
-                <div className="mt-4">
-                    <InputLabel
-                        htmlFor="password_confirmation"
-                        value="Confirm Password"
-                    />
-
-                    <TextInput
+                <Field
+                    label="Confirm new password"
+                    htmlFor="password_confirmation"
+                    error={errors.password_confirmation}
+                    required
+                >
+                    <Input
+                        id="password_confirmation"
                         type="password"
                         name="password_confirmation"
                         value={data.password_confirmation}
-                        className="mt-1 block w-full"
                         autoComplete="new-password"
-                        onChange={(e) =>
-                            setData('password_confirmation', e.target.value)
+                        required
+                        onChange={(event) =>
+                            setData('password_confirmation', event.target.value)
                         }
                     />
+                </Field>
 
-                    <InputError
-                        message={errors.password_confirmation}
-                        className="mt-2"
-                    />
-                </div>
-
-                <div className="mt-4 flex items-center justify-end">
-                    <PrimaryButton className="ms-4" disabled={processing}>
-                        Reset Password
-                    </PrimaryButton>
-                </div>
+                <Button
+                    type="submit"
+                    size="lg"
+                    className="w-full"
+                    disabled={processing}
+                >
+                    {processing ? 'Resetting…' : 'Reset password'}
+                </Button>
             </form>
         </GuestLayout>
     );

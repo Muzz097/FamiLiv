@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Household;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -29,11 +30,42 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
+        $currentMembership = null;
+        $household = $request->route('household');
+
+        if ($user && $household instanceof Household) {
+            $membership = $household->activeMemberships()
+                ->where('user_id', $user->id)
+                ->first(['id', 'household_id', 'role', 'status']);
+
+            if ($membership) {
+                $currentMembership = [
+                    'id' => $membership->id,
+                    'household_id' => $membership->household_id,
+                    'role' => $membership->role,
+                    'status' => $membership->status,
+                ];
+            }
+        }
+
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'email_verified_at' => $user->email_verified_at?->toIso8601String(),
+                ] : null,
             ],
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
+                'status' => fn () => $request->session()->get('status'),
+            ],
+            'currentMembership' => $currentMembership,
         ];
     }
 }

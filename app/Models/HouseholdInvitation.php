@@ -29,6 +29,22 @@ class HouseholdInvitation extends Model
         'token', // Never expose token in API responses
     ];
 
+    /**
+     * Plain invitation token is only kept in memory on the freshly created
+     * invitation so the Mailable can include it. It is never persisted.
+     */
+    protected ?string $plainTokenValue = null;
+
+    public function setPlainTokenAttribute(?string $value): void
+    {
+        $this->plainTokenValue = $value;
+    }
+
+    public function getPlainTokenAttribute(): ?string
+    {
+        return $this->plainTokenValue;
+    }
+
     // Relationships
     public function household(): BelongsTo
     {

@@ -2,19 +2,30 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Household;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreAvailabilityRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return auth()->check();
     }
 
     public function rules(): array
     {
+        $household = $this->route('household');
+        $householdId = $household instanceof Household ? $household->id : null;
+
         return [
-            'membership_id' => 'required|integer|exists:household_memberships,id',
+            'membership_id' => [
+                'required',
+                'integer',
+                Rule::exists('household_memberships', 'id')
+                    ->where('household_id', $householdId)
+                    ->where('status', 'active'),
+            ],
             'starts_at' => 'required|date',
             'ends_at' => 'required|date|after:starts_at',
             'status' => 'required|in:available,limited,unavailable',
@@ -28,7 +39,7 @@ class StoreAvailabilityRequest extends FormRequest
     {
         return [
             'membership_id.required' => 'Member is required.',
-            'membership_id.exists' => 'The selected member does not exist.',
+            'membership_id.exists' => 'The selected member does not belong to this household.',
             'starts_at.required' => 'Start time is required.',
             'ends_at.required' => 'End time is required.',
             'ends_at.after' => 'End time must be after start time.',

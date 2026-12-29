@@ -7,6 +7,7 @@ use App\Models\HouseholdInvitation;
 use App\Models\HouseholdMembership;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 class AcceptInvitationAction
 {
@@ -52,7 +53,7 @@ class AcceptInvitationAction
 
             // Verify email matches
             if ($invitation->email !== $user->email) {
-                throw new \UnauthorizedHttpException(null, 'This invitation is for a different email address.');
+                throw new UnauthorizedHttpException('', 'This invitation is for a different email address.');
             }
 
             // Check if user already has active membership

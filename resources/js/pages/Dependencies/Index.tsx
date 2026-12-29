@@ -1,117 +1,331 @@
-import { Head, Link } from '@inertiajs/react';
-import AuthenticatedLayout from '@/layouts/AuthenticatedLayout';
+import { PageHeader } from '@/components/page-header';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Pagination } from '@/components/ui/pagination';
+import AuthenticatedLayout from '@/layouts/AuthenticatedLayout';
+import { relationTypeLabels } from '@/lib/domain';
+import { formatDateTime } from '@/lib/format';
+import type { HouseholdSummary, Paginator } from '@/types';
+import { Head, Link, router } from '@inertiajs/react';
+import {
+    ArrowRight,
+    CheckCircle2,
+    GitBranch,
+    Plus,
+    Trash2,
+} from 'lucide-react';
+import { useState } from 'react';
 
-interface Dependency {
-  id: number;
-  sourceResponsibility: { id: number; title: string };
-  dependentResponsibility: { id: number; title: string };
-  relation_type: string;
-  explanation?: string;
-  confirmed_at?: string;
-  confirmed_by?: { id: number; name: string };
-  created_at: string;
+interface DependencyRow {
+    id: number;
+    relation_type: string;
+    explanation?: string | null;
+    confirmed_at?: string | null;
+    created_at?: string | null;
+    sourceResponsibility: { id?: number | null; title?: string | null };
+    dependentResponsibility: { id?: number | null; title?: string | null };
+    created_by?: { name?: string | null } | null;
+    confirmed_by?: { name?: string | null } | null;
+    can: { confirm: boolean; delete: boolean };
 }
-
-interface PageProps {
-  household: { id: number; name: string };
-  dependencies: {
-    data: Dependency[];
-    links: { next?: string; prev?: string };
-  };
-}
-
-const relationTypeLabels: Record<string, string> = {
-  must_complete_first: 'Must Complete First',
-  blocks: 'Blocks',
-  enables: 'Enables',
-  requires: 'Requires',
-};
 
 export default function DependencyIndex({
-  household,
-  dependencies,
-}: PageProps) {
-  return (
-    <AuthenticatedLayout>
-      <Head title="Dependencies" />
+    household,
+    dependencies,
+    can,
+}: {
+    household: HouseholdSummary;
+    dependencies: Paginator<DependencyRow>;
+    can: { create: boolean };
+}) {
+    const [pendingDelete, setPendingDelete] = useState<DependencyRow | null>(
+        null,
+    );
+    const [pendingConfirm, setPendingConfirm] = useState<DependencyRow | null>(
+        null,
+    );
+    const [processing, setProcessing] = useState(false);
 
-      <div className="py-12">
-        <div className="mx-auto max-w-7xl sm:px-6 lg:px-8">
-          <div className="mb-6 flex items-center justify-between">
-            <h1 className="text-3xl font-bold text-gray-900">Responsibility Dependencies</h1>
-            <Link
-              href={route('households.dependencies.create', household.id)}
-            >
-              <Button>Create Dependency</Button>
-            </Link>
-          </div>
+    const confirmDependency = () => {
+        if (!pendingConfirm) {
+            return;
+        }
+        setProcessing(true);
+        router.post(
+            route('households.dependencies.confirm', [
+                household.id,
+                pendingConfirm.id,
+            ]),
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => {
+                    setProcessing(false);
+                    setPendingConfirm(null);
+                },
+            },
+        );
+    };
 
-          {dependencies.data.length === 0 ? (
-            <Card className="p-12 text-center">
-              <p className="text-gray-500">
-                No dependencies yet. Create one to map responsibility relationships.
-              </p>
-            </Card>
-          ) : (
-            <div className="space-y-4">
-              {dependencies.data.map((dependency) => (
-                <Link
-                  key={dependency.id}
-                  href={route('households.dependencies.show', [
-                    household.id,
-                    dependency.id,
-                  ])}
-                >
-                  <Card className="p-6 hover:shadow-lg transition-shadow cursor-pointer">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-3">
-                          <span className="text-sm font-medium text-gray-700">
-                            {dependency.sourceResponsibility.title}
-                          </span>
-                          <Badge className="bg-blue-100 text-blue-800">
-                            {relationTypeLabels[dependency.relation_type]}
-                          </Badge>
-                          <span className="text-sm font-medium text-gray-700">
-                            {dependency.dependentResponsibility.title}
-                          </span>
-                        </div>
-                        {dependency.explanation && (
-                          <p className="text-sm text-gray-600 mb-2">
-                            {dependency.explanation}
-                          </p>
-                        )}
-                        <div className="flex gap-3 text-xs text-gray-500">
-                          {dependency.confirmed_at ? (
-                            <span className="text-green-600">
-                              ✓ Confirmed by {dependency.confirmed_by?.name}
-                            </span>
-                          ) : (
-                            <span className="text-yellow-600">Pending confirmation</span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex gap-2">
-                        {!dependency.confirmed_at && (
-                          <Button size="sm" variant="default">
-                            Confirm
-                          </Button>
-                        )}
-                        <Button size="sm" variant="destructive">
-                          Delete
+    const destroy = () => {
+        if (!pendingDelete) {
+            return;
+        }
+        setProcessing(true);
+        router.delete(
+            route('households.dependencies.destroy', [
+                household.id,
+                pendingDelete.id,
+            ]),
+            {
+                preserveScroll: true,
+                onFinish: () => {
+                    setProcessing(false);
+                    setPendingDelete(null);
+                },
+            },
+        );
+    };
+
+    return (
+        <AuthenticatedLayout household={household}>
+            <Head title="Dependencies" />
+
+            <PageHeader
+                eyebrow="Dependencies"
+                title="How responsibilities connect"
+                description="Only relationships your family explicitly records and confirms are kept. FamiLiv does not invent dependencies on its own."
+                actions={
+                    can.create ? (
+                        <Button asChild>
+                            <Link
+                                href={route(
+                                    'households.dependencies.create',
+                                    household.id,
+                                )}
+                            >
+                                <Plus aria-hidden="true" />
+                                Add dependency
+                            </Link>
                         </Button>
-                      </div>
-                    </div>
-                  </Card>
-                </Link>
-              ))}
+                    ) : undefined
+                }
+            />
+
+            <div className="mt-8 space-y-5">
+                {dependencies.data.length === 0 ? (
+                    <EmptyState
+                        icon={GitBranch}
+                        title="No dependencies recorded"
+                        description="Record when one responsibility must happen before another, or blocks or enables it. Confirm each relationship so the family agrees it applies."
+                        action={
+                            can.create ? (
+                                <Button asChild>
+                                    <Link
+                                        href={route(
+                                            'households.dependencies.create',
+                                            household.id,
+                                        )}
+                                    >
+                                        <Plus aria-hidden="true" />
+                                        Add dependency
+                                    </Link>
+                                </Button>
+                            ) : undefined
+                        }
+                    />
+                ) : (
+                    <>
+                        <div className="grid gap-4">
+                            {dependencies.data.map((dependency) => (
+                                <Card
+                                    key={dependency.id}
+                                    className="hover:shadow-float p-5 transition-shadow"
+                                >
+                                    <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <Link
+                                                    href={route(
+                                                        'households.dependencies.show',
+                                                        [
+                                                            household.id,
+                                                            dependency.id,
+                                                        ],
+                                                    )}
+                                                    className="text-ink hover:text-primary text-sm font-semibold"
+                                                >
+                                                    {dependency
+                                                        .sourceResponsibility
+                                                        .title ??
+                                                        'Responsibility'}
+                                                </Link>
+                                                <Badge tone="info">
+                                                    {relationTypeLabels[
+                                                        dependency.relation_type
+                                                    ] ??
+                                                        dependency.relation_type}
+                                                </Badge>
+                                                <ArrowRight
+                                                    className="text-ink-muted size-4"
+                                                    aria-hidden="true"
+                                                />
+                                                <Link
+                                                    href={route(
+                                                        'households.dependencies.show',
+                                                        [
+                                                            household.id,
+                                                            dependency.id,
+                                                        ],
+                                                    )}
+                                                    className="text-ink hover:text-primary text-sm font-semibold"
+                                                >
+                                                    {dependency
+                                                        .dependentResponsibility
+                                                        .title ??
+                                                        'Responsibility'}
+                                                </Link>
+                                            </div>
+
+                                            {dependency.explanation && (
+                                                <p className="text-ink-soft mt-2 text-sm leading-relaxed">
+                                                    {dependency.explanation}
+                                                </p>
+                                            )}
+
+                                            <div className="text-ink-muted mt-3 flex flex-wrap items-center gap-2 text-xs">
+                                                <Badge
+                                                    tone={
+                                                        dependency.confirmed_at
+                                                            ? 'success'
+                                                            : 'warning'
+                                                    }
+                                                >
+                                                    {dependency.confirmed_at
+                                                        ? 'Confirmed'
+                                                        : 'Awaiting confirmation'}
+                                                </Badge>
+                                                {dependency.confirmed_at ? (
+                                                    <span>
+                                                        Confirmed by{' '}
+                                                        {dependency.confirmed_by
+                                                            ?.name ??
+                                                            'a member'}{' '}
+                                                        on{' '}
+                                                        {formatDateTime(
+                                                            dependency.confirmed_at,
+                                                            household.timezone,
+                                                        )}
+                                                    </span>
+                                                ) : (
+                                                    <span>
+                                                        Created by{' '}
+                                                        {dependency.created_by
+                                                            ?.name ??
+                                                            'a member'}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <div className="flex shrink-0 flex-wrap gap-2">
+                                            {dependency.can.confirm && (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        setPendingConfirm(
+                                                            dependency,
+                                                        )
+                                                    }
+                                                >
+                                                    <CheckCircle2 aria-hidden="true" />
+                                                    Confirm
+                                                </Button>
+                                            )}
+                                            <Button
+                                                asChild
+                                                variant="outline"
+                                                size="sm"
+                                            >
+                                                <Link
+                                                    href={route(
+                                                        'households.dependencies.show',
+                                                        [
+                                                            household.id,
+                                                            dependency.id,
+                                                        ],
+                                                    )}
+                                                >
+                                                    Details
+                                                </Link>
+                                            </Button>
+                                            {dependency.can.delete && (
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="text-danger hover:bg-danger-soft"
+                                                    onClick={() =>
+                                                        setPendingDelete(
+                                                            dependency,
+                                                        )
+                                                    }
+                                                >
+                                                    <Trash2 aria-hidden="true" />
+                                                    Remove
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </div>
+                                </Card>
+                            ))}
+                        </div>
+
+                        <Pagination paginator={dependencies} />
+                    </>
+                )}
             </div>
-          )}
-        </div>
-      </div>
-    </AuthenticatedLayout>
-  );
+
+            <ConfirmDialog
+                open={pendingConfirm !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setPendingConfirm(null);
+                    }
+                }}
+                tone="default"
+                title="Confirm this dependency?"
+                description={`Confirm that “${
+                    pendingConfirm?.sourceResponsibility.title ?? 'one item'
+                }” ${
+                    relationTypeLabels[
+                        pendingConfirm?.relation_type ?? ''
+                    ]?.toLowerCase() ?? 'relates to'
+                } “${
+                    pendingConfirm?.dependentResponsibility.title ?? 'another'
+                }”. Only confirmed dependencies are treated as family agreement.`}
+                confirmLabel="Confirm dependency"
+                processing={processing}
+                onConfirm={confirmDependency}
+            />
+
+            <ConfirmDialog
+                open={pendingDelete !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setPendingDelete(null);
+                    }
+                }}
+                title="Remove this dependency?"
+                description="The relationship between these responsibilities will be deleted. This cannot be undone."
+                confirmLabel="Remove dependency"
+                processing={processing}
+                onConfirm={destroy}
+            />
+        </AuthenticatedLayout>
+    );
 }

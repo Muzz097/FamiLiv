@@ -3,9 +3,10 @@
 namespace App\Models;
 
 use Database\Factories\HouseholdMembershipFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class HouseholdMembership extends Model
 {
@@ -33,6 +34,21 @@ class HouseholdMembership extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function responsibilitiesOwned(): HasMany
+    {
+        return $this->hasMany(Responsibility::class, 'owner_membership_id');
+    }
+
+    public function responsibilitiesBackedUp(): HasMany
+    {
+        return $this->hasMany(Responsibility::class, 'backup_membership_id');
+    }
+
+    public function availabilities(): HasMany
+    {
+        return $this->hasMany(Availability::class, 'membership_id');
     }
 
     // Helpers

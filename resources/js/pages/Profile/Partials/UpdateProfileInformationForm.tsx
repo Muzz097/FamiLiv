@@ -1,21 +1,27 @@
-import InputError from '@/Components/InputError';
-import InputLabel from '@/Components/InputLabel';
-import PrimaryButton from '@/Components/PrimaryButton';
-import TextInput from '@/Components/TextInput';
-import { Transition } from '@headlessui/react';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import type { PageProps } from '@/types';
 import { Link, useForm, usePage } from '@inertiajs/react';
-import { FormEventHandler } from 'react';
+import { Save } from 'lucide-react';
+import type { FormEventHandler } from 'react';
 
 export default function UpdateProfileInformation({
     mustVerifyEmail,
     status,
-    className = '',
 }: {
     mustVerifyEmail: boolean;
     status?: string;
-    className?: string;
 }) {
-    const user = usePage().props.auth.user;
+    const user = usePage<PageProps>().props.auth.user!;
 
     const { data, setData, patch, errors, processing, recentlySuccessful } =
         useForm({
@@ -23,96 +29,91 @@ export default function UpdateProfileInformation({
             email: user.email,
         });
 
-    const submit: FormEventHandler = (e) => {
-        e.preventDefault();
-
+    const submit: FormEventHandler = (event) => {
+        event.preventDefault();
         patch(route('profile.update'));
     };
 
     return (
-        <section className={className}>
-            <header>
-                <h2 className="text-lg font-medium text-gray-900">
-                    Profile Information
-                </h2>
-
-                <p className="mt-1 text-sm text-gray-600">
-                    Update your account's profile information and email address.
-                </p>
-            </header>
-
-            <form onSubmit={submit} className="mt-6 space-y-6">
-                <div>
-                    <InputLabel htmlFor="name" value="Name" />
-
-                    <TextInput
-                        id="name"
-                        className="mt-1 block w-full"
-                        value={data.name}
-                        onChange={(e) => setData('name', e.target.value)}
+        <Card>
+            <CardHeader>
+                <CardTitle>Profile information</CardTitle>
+                <CardDescription>
+                    Update your name and email address. Changing your email
+                    requires verification again.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <form onSubmit={submit} className="space-y-5" noValidate>
+                    <Field
+                        label="Name"
+                        htmlFor="name"
+                        error={errors.name}
                         required
-                        isFocused
-                        autoComplete="name"
-                    />
+                    >
+                        <Input
+                            id="name"
+                            name="name"
+                            value={data.name}
+                            autoComplete="name"
+                            onChange={(event) =>
+                                setData('name', event.target.value)
+                            }
+                        />
+                    </Field>
 
-                    <InputError className="mt-2" message={errors.name} />
-                </div>
-
-                <div>
-                    <InputLabel htmlFor="email" value="Email" />
-
-                    <TextInput
-                        id="email"
-                        type="email"
-                        className="mt-1 block w-full"
-                        value={data.email}
-                        onChange={(e) => setData('email', e.target.value)}
+                    <Field
+                        label="Email address"
+                        htmlFor="email"
+                        error={errors.email}
                         required
-                        autoComplete="username"
-                    />
+                    >
+                        <Input
+                            id="email"
+                            type="email"
+                            name="email"
+                            value={data.email}
+                            autoComplete="username"
+                            onChange={(event) =>
+                                setData('email', event.target.value)
+                            }
+                        />
+                    </Field>
 
-                    <InputError className="mt-2" message={errors.email} />
-                </div>
+                    {mustVerifyEmail && user.email_verified_at === null && (
+                        <Alert tone="warning" title="Email not verified">
+                            <p>
+                                Your email address is unverified.{' '}
+                                <Link
+                                    href={route('verification.send')}
+                                    method="post"
+                                    as="button"
+                                    className="font-semibold underline underline-offset-2"
+                                >
+                                    Resend the verification email
+                                </Link>
+                                .
+                            </p>
+                            {status === 'verification-link-sent' && (
+                                <p className="mt-1">
+                                    A new verification link has been sent to
+                                    your email address.
+                                </p>
+                            )}
+                        </Alert>
+                    )}
 
-                {mustVerifyEmail && user.email_verified_at === null && (
-                    <div>
-                        <p className="mt-2 text-sm text-gray-800">
-                            Your email address is unverified.
-                            <Link
-                                href={route('verification.send')}
-                                method="post"
-                                as="button"
-                                className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                            >
-                                Click here to re-send the verification email.
-                            </Link>
-                        </p>
-
-                        {status === 'verification-link-sent' && (
-                            <div className="mt-2 text-sm font-medium text-green-600">
-                                A new verification link has been sent to your
-                                email address.
-                            </div>
+                    <div className="border-line flex flex-wrap items-center gap-3 border-t pt-5">
+                        <Button type="submit" disabled={processing}>
+                            <Save aria-hidden="true" />
+                            {processing ? 'Saving…' : 'Save profile'}
+                        </Button>
+                        {recentlySuccessful && (
+                            <span className="text-success text-sm">Saved.</span>
                         )}
                     </div>
-                )}
-
-                <div className="flex items-center gap-4">
-                    <PrimaryButton disabled={processing}>Save</PrimaryButton>
-
-                    <Transition
-                        show={recentlySuccessful}
-                        enter="transition ease-in-out"
-                        enterFrom="opacity-0"
-                        leave="transition ease-in-out"
-                        leaveTo="opacity-0"
-                    >
-                        <p className="text-sm text-gray-600">
-                            Saved.
-                        </p>
-                    </Transition>
-                </div>
-            </form>
-        </section>
+                </form>
+            </CardContent>
+        </Card>
     );
 }

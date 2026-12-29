@@ -1,0 +1,77 @@
+export interface User {
+    id: number;
+    name: string;
+    email: string;
+    email_verified_at?: string | null;
+}
+
+export interface Flash {
+    success?: string | null;
+    error?: string | null;
+    status?: string | null;
+}
+
+export interface MembershipSummary {
+    id: number;
+    household_id: number;
+    role: MembershipRole;
+    status: string;
+}
+
+export type MembershipRole =
+    'owner' | 'adult_member' | 'young_member' | 'trusted_helper';
+
+export interface Member {
+    id: number;
+    role: MembershipRole;
+    status?: string;
+    joined_at?: string | null;
+    user: {
+        id?: number;
+        name?: string | null;
+        email?: string | null;
+    };
+}
+
+export interface HouseholdSummary {
+    id: number;
+    name: string;
+    timezone: string;
+}
+
+export interface Household {
+    id: number;
+    name: string;
+    timezone: string;
+    role?: MembershipRole | null;
+    members_count?: number;
+    created_at?: string | null;
+}
+
+export interface PaginationLink {
+    url: string | null;
+    label: string;
+    active: boolean;
+}
+
+export interface Paginator<T> {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    from: number | null;
+    to: number | null;
+    total: number;
+    links: PaginationLink[];
+    prev_page_url: string | null;
+    next_page_url: string | null;
+}
+
+export type PageProps<
+    T extends Record<string, unknown> = Record<string, unknown>,
+> = T & {
+    auth: {
+        user: User | null;
+    };
+    flash: Flash;
+    currentMembership: MembershipSummary | null;
+};

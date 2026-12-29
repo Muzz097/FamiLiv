@@ -6,6 +6,7 @@ use App\Actions\Household\InviteMemberAction;
 use App\Models\HouseholdInvitation;
 use App\Models\HouseholdMembership;
 use App\Models\User;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 describe('InviteMemberAction', function () {
     test('owner can invite member', function () {

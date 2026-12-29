@@ -8,6 +8,7 @@ use App\Http\Requests\InviteMemberRequest;
 use App\Models\Household;
 use App\Models\HouseholdInvitation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class InvitationController extends Controller
@@ -22,7 +23,7 @@ class InvitationController extends Controller
         try {
             $invitation = (new InviteMemberAction)->execute(
                 $household,
-                auth()->user(),
+                $request->user(),
                 $request->validated('email'),
                 $request->validated('role', 'adult_member'),
                 48 // 48 hours expiry
@@ -35,41 +36,48 @@ class InvitationController extends Controller
     }
 
     /**
-     * Show invitation acceptance page (public).
+     * Show invitation landing/acceptance page (public).
      */
-    public function show($token)
+    public function show(Request $request, string $token)
     {
         $hashedToken = HouseholdInvitation::hashToken($token);
 
         $invitation = HouseholdInvitation::where('token', $hashedToken)
             ->pending()
-            ->with('household')
+            ->with('household:id,name')
             ->first();
 
         if (! $invitation) {
             return Inertia::render('Invitation/Invalid');
         }
 
+        // Guests return to this invitation after authenticating.
+        if (! $request->user()) {
+            $request->session()->put('url.intended', route('invitations.show', $token));
+        }
+
         return Inertia::render('Invitation/Accept', [
-            'household' => $invitation->household,
+            'household' => [
+                'id' => $invitation->household?->id,
+                'name' => $invitation->household?->name,
+            ],
             'role' => $invitation->role,
             'email' => $invitation->email,
-            'token' => $token, // Send plain token to frontend for submission
+            'expires_at' => $invitation->expires_at?->toIso8601String(),
+            'token' => $token,
         ]);
     }
 
     /**
-     * Accept an invitation.
+     * Accept an invitation as the authenticated recipient.
      */
-    public function accept(Request $request)
+    public function accept(Request $request, string $token)
     {
-        $token = $request->validate(['token' => 'required|string'])['token'];
-
         try {
-            (new AcceptInvitationAction)->execute(auth()->user(), $token);
+            $membership = (new AcceptInvitationAction)->execute($request->user(), $token);
 
-            return redirect()->route('households.index')
-                ->with('success', 'You have successfully joined the household!');
+            return redirect()->route('households.dashboard', $membership->household_id)
+                ->with('success', 'You have successfully joined the household.');
         } catch (\Exception $e) {
             return back()->withErrors(['token' => $e->getMessage()]);
         }
@@ -96,30 +104,40 @@ class InvitationController extends Controller
     }
 
     /**
-     * Reject an invitation (recipient).
+     * Reject an invitation (authenticated recipient).
      */
-    public function reject(Request $request)
+    public function reject(Request $request, string $token)
     {
-        $token = $request->validate(['token' => 'required|string'])['token'];
         $hashedToken = HouseholdInvitation::hashToken($token);
+        $user = $request->user();
 
-        $invitation = HouseholdInvitation::where('token', $hashedToken)->first();
+        $result = DB::transaction(function () use ($hashedToken, $user) {
+            $invitation = HouseholdInvitation::where('token', $hashedToken)
+                ->lockForUpdate()
+                ->first();
 
-        if (! $invitation || ! $invitation->isPending()) {
-            return back()->withErrors(['token' => 'Invalid or expired invitation.']);
+            if (! $invitation || ! $invitation->isPending()) {
+                return 'Invalid or expired invitation.';
+            }
+
+            if ($invitation->email !== $user->email) {
+                return 'This invitation is for a different email address.';
+            }
+
+            $invitation->update([
+                'status' => 'rejected',
+                'accepted_by' => $user->id,
+                'accepted_at' => now(),
+            ]);
+
+            return null;
+        });
+
+        if ($result !== null) {
+            return back()->withErrors(['token' => $result]);
         }
 
-        if ($invitation->email !== auth()->user()->email) {
-            return back()->withErrors(['token' => 'This invitation is for a different email address.']);
-        }
-
-        $invitation->update([
-            'status' => 'rejected',
-            'accepted_by' => auth()->user()->id,
-            'accepted_at' => now(),
-        ]);
-
-        return redirect()->route('households.index')
-            ->with('success', 'Invitation rejected.');
+        return redirect()->route('dashboard')
+            ->with('success', 'Invitation declined.');
     }
 }

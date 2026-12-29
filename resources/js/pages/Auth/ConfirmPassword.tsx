@@ -1,19 +1,17 @@
-import InputError from '@/Components/InputError';
-import InputLabel from '@/Components/InputLabel';
-import PrimaryButton from '@/Components/PrimaryButton';
-import TextInput from '@/Components/TextInput';
-import GuestLayout from '@/Layouts/GuestLayout';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import GuestLayout from '@/layouts/GuestLayout';
 import { Head, useForm } from '@inertiajs/react';
-import { FormEventHandler } from 'react';
+import type { FormEventHandler } from 'react';
 
 export default function ConfirmPassword() {
     const { data, setData, post, processing, errors, reset } = useForm({
         password: '',
     });
 
-    const submit: FormEventHandler = (e) => {
-        e.preventDefault();
-
+    const submit: FormEventHandler = (event) => {
+        event.preventDefault();
         post(route('password.confirm'), {
             onFinish: () => reset('password'),
         });
@@ -21,35 +19,49 @@ export default function ConfirmPassword() {
 
     return (
         <GuestLayout>
-            <Head title="Confirm Password" />
+            <Head title="Confirm password" />
 
-            <div className="mb-4 text-sm text-gray-600">
-                This is a secure area of the application. Please confirm your
-                password before continuing.
+            <div className="mb-8">
+                <p className="text-ink-muted font-mono text-[11px] font-medium tracking-[0.18em] uppercase">
+                    Secure area
+                </p>
+                <h1 className="text-ink mt-2 text-3xl leading-tight font-semibold sm:text-4xl">
+                    Confirm your password
+                </h1>
+                <p className="text-ink-soft mt-2 text-sm leading-relaxed">
+                    Please confirm your password before continuing.
+                </p>
             </div>
 
-            <form onSubmit={submit}>
-                <div className="mt-4">
-                    <InputLabel htmlFor="password" value="Password" />
-
-                    <TextInput
+            <form onSubmit={submit} className="space-y-5" noValidate>
+                <Field
+                    label="Password"
+                    htmlFor="password"
+                    error={errors.password}
+                    required
+                >
+                    <Input
                         id="password"
                         type="password"
                         name="password"
                         value={data.password}
-                        className="mt-1 block w-full"
-                        isFocused={true}
-                        onChange={(e) => setData('password', e.target.value)}
+                        autoComplete="current-password"
+                        autoFocus
+                        required
+                        onChange={(event) =>
+                            setData('password', event.target.value)
+                        }
                     />
+                </Field>
 
-                    <InputError message={errors.password} className="mt-2" />
-                </div>
-
-                <div className="mt-4 flex items-center justify-end">
-                    <PrimaryButton className="ms-4" disabled={processing}>
-                        Confirm
-                    </PrimaryButton>
-                </div>
+                <Button
+                    type="submit"
+                    size="lg"
+                    className="w-full"
+                    disabled={processing}
+                >
+                    {processing ? 'Confirming…' : 'Confirm'}
+                </Button>
             </form>
         </GuestLayout>
     );

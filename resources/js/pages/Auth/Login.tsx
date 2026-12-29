@@ -1,11 +1,10 @@
-import Checkbox from '@/Components/Checkbox';
-import InputError from '@/Components/InputError';
-import InputLabel from '@/Components/InputLabel';
-import PrimaryButton from '@/Components/PrimaryButton';
-import TextInput from '@/Components/TextInput';
-import GuestLayout from '@/Layouts/GuestLayout';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import GuestLayout from '@/layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { FormEventHandler } from 'react';
+import type { FormEventHandler } from 'react';
 
 export default function Login({
     status,
@@ -17,12 +16,11 @@ export default function Login({
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
         password: '',
-        remember: false as boolean,
+        remember: false,
     });
 
-    const submit: FormEventHandler = (e) => {
-        e.preventDefault();
-
+    const submit: FormEventHandler = (event) => {
+        event.preventDefault();
         post(route('login'), {
             onFinish: () => reset('password'),
         });
@@ -30,81 +28,108 @@ export default function Login({
 
     return (
         <GuestLayout>
-            <Head title="Log in" />
+            <Head title="Sign in" />
+
+            <div className="mb-8">
+                <p className="text-ink-muted font-mono text-[11px] font-medium tracking-[0.18em] uppercase">
+                    Welcome back
+                </p>
+                <h1 className="text-ink mt-2 text-3xl leading-tight font-semibold sm:text-4xl">
+                    Sign in to your household
+                </h1>
+                <p className="text-ink-soft mt-2 text-sm leading-relaxed">
+                    Pick up where your family left off.
+                </p>
+            </div>
 
             {status && (
-                <div className="mb-4 text-sm font-medium text-green-600">
+                <Alert tone="success" className="mb-5">
                     {status}
-                </div>
+                </Alert>
             )}
 
-            <form onSubmit={submit}>
-                <div>
-                    <InputLabel htmlFor="email" value="Email" />
-
-                    <TextInput
+            <form onSubmit={submit} className="space-y-5" noValidate>
+                <Field
+                    label="Email address"
+                    htmlFor="email"
+                    error={errors.email}
+                    required
+                >
+                    <Input
                         id="email"
                         type="email"
                         name="email"
                         value={data.email}
-                        className="mt-1 block w-full"
                         autoComplete="username"
-                        isFocused={true}
-                        onChange={(e) => setData('email', e.target.value)}
+                        autoFocus
+                        required
+                        onChange={(event) =>
+                            setData('email', event.target.value)
+                        }
                     />
+                </Field>
 
-                    <InputError message={errors.email} className="mt-2" />
-                </div>
-
-                <div className="mt-4">
-                    <InputLabel htmlFor="password" value="Password" />
-
-                    <TextInput
+                <Field
+                    label="Password"
+                    htmlFor="password"
+                    error={errors.password}
+                    required
+                >
+                    <Input
                         id="password"
                         type="password"
                         name="password"
                         value={data.password}
-                        className="mt-1 block w-full"
                         autoComplete="current-password"
-                        onChange={(e) => setData('password', e.target.value)}
+                        required
+                        onChange={(event) =>
+                            setData('password', event.target.value)
+                        }
                     />
+                </Field>
 
-                    <InputError message={errors.password} className="mt-2" />
-                </div>
-
-                <div className="mt-4 block">
-                    <label className="flex items-center">
-                        <Checkbox
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <label className="text-ink-soft inline-flex items-center gap-2 text-sm">
+                        <input
+                            type="checkbox"
                             name="remember"
                             checked={data.remember}
-                            onChange={(e) =>
-                                setData(
-                                    'remember',
-                                    (e.target.checked || false) as false,
-                                )
+                            onChange={(event) =>
+                                setData('remember', event.target.checked)
                             }
+                            className="border-line-strong accent-primary size-4 rounded"
                         />
-                        <span className="ms-2 text-sm text-gray-600">
-                            Remember me
-                        </span>
+                        Remember me on this device
                     </label>
-                </div>
-
-                <div className="mt-4 flex items-center justify-end">
                     {canResetPassword && (
                         <Link
                             href={route('password.request')}
-                            className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                            className="text-primary hover:text-primary-strong text-sm font-semibold"
                         >
-                            Forgot your password?
+                            Forgot password?
                         </Link>
                     )}
-
-                    <PrimaryButton className="ms-4" disabled={processing}>
-                        Log in
-                    </PrimaryButton>
                 </div>
+
+                <Button
+                    type="submit"
+                    size="lg"
+                    className="w-full"
+                    disabled={processing}
+                >
+                    {processing ? 'Signing in…' : 'Sign in'}
+                </Button>
             </form>
+
+            <p className="text-ink-soft mt-6 text-center text-sm">
+                New to FamiLiv?{' '}
+                <Link
+                    href={route('register')}
+                    className="text-primary hover:text-primary-strong font-semibold"
+                >
+                    Create an account
+                </Link>
+            </p>
         </GuestLayout>
     );
 }

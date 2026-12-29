@@ -1,128 +1,224 @@
-import { Head, Link, router } from '@inertiajs/react';
-import AuthenticatedLayout from '@/layouts/AuthenticatedLayout';
+import { PageHeader } from '@/components/page-header';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { formatDistanceToNow } from 'date-fns';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Pagination } from '@/components/ui/pagination';
+import AuthenticatedLayout from '@/layouts/AuthenticatedLayout';
+import {
+    priorityLabels,
+    priorityTones,
+    responsibilityStatusLabels,
+    responsibilityStatusTones,
+} from '@/lib/domain';
+import { formatDateTime } from '@/lib/format';
+import type { HouseholdSummary, Member, Paginator } from '@/types';
+import { Head, Link } from '@inertiajs/react';
+import { ArrowRight, ListChecks, Plus } from 'lucide-react';
 
-interface Responsibility {
-  id: number;
-  title: string;
-  description?: string;
-  status: 'planned' | 'active' | 'completed' | 'cancelled';
-  priority: 'low' | 'medium' | 'high' | 'critical';
-  owner: {
-    user: { id: number; name: string };
-  };
-  backup?: {
-    user: { id: number; name: string };
-  } | null;
-  due_at?: string;
-  estimated_duration_minutes?: number;
-  created_at: string;
+interface ResponsibilityRow {
+    id: number;
+    title: string;
+    description?: string | null;
+    category?: string | null;
+    status: string;
+    priority: string;
+    scheduled_start_at?: string | null;
+    due_at?: string | null;
+    estimated_duration_minutes?: number | null;
+    effort_level?: string | null;
+    owner: Member | null;
+    backup: Member | null;
+    can: { update: boolean; delete: boolean };
 }
-
-interface PageProps {
-  household: { id: number; name: string };
-  responsibilities: {
-    data: Responsibility[];
-    links: { next?: string; prev?: string };
-  };
-}
-
-const statusColors: Record<string, string> = {
-  planned: 'bg-blue-100 text-blue-800',
-  active: 'bg-green-100 text-green-800',
-  completed: 'bg-gray-100 text-gray-800',
-  cancelled: 'bg-red-100 text-red-800',
-};
-
-const priorityColors: Record<string, string> = {
-  low: 'bg-gray-200 text-gray-700',
-  medium: 'bg-yellow-200 text-yellow-700',
-  high: 'bg-orange-200 text-orange-700',
-  critical: 'bg-red-200 text-red-700',
-};
 
 export default function ResponsibilityIndex({
-  household,
-  responsibilities,
-}: PageProps) {
-  return (
-    <AuthenticatedLayout>
-      <Head title="Responsibilities" />
+    household,
+    responsibilities,
+    can,
+}: {
+    household: HouseholdSummary;
+    responsibilities: Paginator<ResponsibilityRow>;
+    can: { create: boolean };
+}) {
+    return (
+        <AuthenticatedLayout household={household}>
+            <Head title="Responsibilities" />
 
-      <div className="py-12">
-        <div className="mx-auto max-w-7xl sm:px-6 lg:px-8">
-          <div className="mb-6 flex items-center justify-between">
-            <h1 className="text-3xl font-bold text-gray-900">Responsibilities</h1>
-            <Link
-              href={route('households.responsibilities.create', household.id)}
-            >
-              <Button>Create Responsibility</Button>
-            </Link>
-          </div>
+            <PageHeader
+                eyebrow="Responsibilities"
+                title="What the household is responsible for"
+                description="Ownership, backups, schedules, and effort context — visible so changes can be handled with care."
+                actions={
+                    can.create ? (
+                        <Button asChild>
+                            <Link
+                                href={route(
+                                    'households.responsibilities.create',
+                                    household.id,
+                                )}
+                            >
+                                <Plus aria-hidden="true" />
+                                New responsibility
+                            </Link>
+                        </Button>
+                    ) : undefined
+                }
+            />
 
-          {responsibilities.data.length === 0 ? (
-            <Card className="p-12 text-center">
-              <p className="text-gray-500">
-                No responsibilities yet. Create one to get started.
-              </p>
-            </Card>
-          ) : (
-            <div className="space-y-4">
-              {responsibilities.data.map((responsibility) => (
-                <Link
-                  key={responsibility.id}
-                  href={route(
-                    'households.responsibilities.show',
-                    [household.id, responsibility.id]
-                  )}
-                >
-                  <Card className="p-6 hover:shadow-lg transition-shadow cursor-pointer">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                          <h2 className="text-xl font-semibold text-gray-900">
-                            {responsibility.title}
-                          </h2>
-                          <Badge className={statusColors[responsibility.status]}>
-                            {responsibility.status}
-                          </Badge>
-                          <Badge className={priorityColors[responsibility.priority]}>
-                            {responsibility.priority}
-                          </Badge>
+            <div className="mt-8 space-y-5">
+                {responsibilities.data.length === 0 ? (
+                    <EmptyState
+                        icon={ListChecks}
+                        title="No responsibilities yet"
+                        description="Add the first responsibility with an owner and schedule. You can add a backup and effort estimates to make future changes easier."
+                        action={
+                            can.create ? (
+                                <Button asChild>
+                                    <Link
+                                        href={route(
+                                            'households.responsibilities.create',
+                                            household.id,
+                                        )}
+                                    >
+                                        <Plus aria-hidden="true" />
+                                        Create responsibility
+                                    </Link>
+                                </Button>
+                            ) : undefined
+                        }
+                    />
+                ) : (
+                    <>
+                        <div className="grid gap-4">
+                            {responsibilities.data.map((responsibility) => (
+                                <Card
+                                    key={responsibility.id}
+                                    className="hover:shadow-float p-5 transition-shadow"
+                                >
+                                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <Link
+                                                    href={route(
+                                                        'households.responsibilities.show',
+                                                        [
+                                                            household.id,
+                                                            responsibility.id,
+                                                        ],
+                                                    )}
+                                                    className="text-ink hover:text-primary text-lg font-semibold"
+                                                >
+                                                    {responsibility.title}
+                                                </Link>
+                                                <Badge
+                                                    tone={
+                                                        responsibilityStatusTones[
+                                                            responsibility
+                                                                .status
+                                                        ] ?? 'neutral'
+                                                    }
+                                                >
+                                                    {responsibilityStatusLabels[
+                                                        responsibility.status
+                                                    ] ?? responsibility.status}
+                                                </Badge>
+                                                <Badge
+                                                    tone={
+                                                        priorityTones[
+                                                            responsibility
+                                                                .priority
+                                                        ] ?? 'neutral'
+                                                    }
+                                                >
+                                                    {priorityLabels[
+                                                        responsibility.priority
+                                                    ] ??
+                                                        responsibility.priority}
+                                                </Badge>
+                                            </div>
+
+                                            {responsibility.description && (
+                                                <p className="text-ink-soft mt-2 line-clamp-2 text-sm leading-relaxed">
+                                                    {responsibility.description}
+                                                </p>
+                                            )}
+
+                                            <div className="text-ink-soft mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                                                <span>
+                                                    Owner:{' '}
+                                                    <strong className="text-ink font-semibold">
+                                                        {responsibility.owner
+                                                            ?.user.name ??
+                                                            'Unknown'}
+                                                    </strong>
+                                                </span>
+                                                <span>
+                                                    Backup:{' '}
+                                                    <strong className="text-ink font-semibold">
+                                                        {responsibility.backup
+                                                            ?.user.name ??
+                                                            'None assigned'}
+                                                    </strong>
+                                                </span>
+                                                {responsibility.due_at && (
+                                                    <span>
+                                                        Due:{' '}
+                                                        <strong className="text-ink font-mono font-medium">
+                                                            {formatDateTime(
+                                                                responsibility.due_at,
+                                                                household.timezone,
+                                                            )}
+                                                        </strong>
+                                                    </span>
+                                                )}
+                                                {responsibility.estimated_duration_minutes && (
+                                                    <span>
+                                                        Duration:{' '}
+                                                        {
+                                                            responsibility.estimated_duration_minutes
+                                                        }{' '}
+                                                        min
+                                                    </span>
+                                                )}
+                                                {responsibility.category && (
+                                                    <span>
+                                                        Category:{' '}
+                                                        {
+                                                            responsibility.category
+                                                        }
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <Button
+                                            asChild
+                                            variant="outline"
+                                            size="sm"
+                                            className="shrink-0"
+                                        >
+                                            <Link
+                                                href={route(
+                                                    'households.responsibilities.show',
+                                                    [
+                                                        household.id,
+                                                        responsibility.id,
+                                                    ],
+                                                )}
+                                            >
+                                                Details
+                                                <ArrowRight aria-hidden="true" />
+                                            </Link>
+                                        </Button>
+                                    </div>
+                                </Card>
+                            ))}
                         </div>
-                        {responsibility.description && (
-                          <p className="text-sm text-gray-600 mb-3">
-                            {responsibility.description}
-                          </p>
-                        )}
-                        <div className="flex gap-4 text-sm text-gray-500">
-                          <span>Owner: {responsibility.owner.user.name}</span>
-                          {responsibility.backup && (
-                            <span>Backup: {responsibility.backup.user.name}</span>
-                          )}
-                          {responsibility.due_at && (
-                            <span>
-                              Due: {formatDistanceToNow(new Date(responsibility.due_at), { addSuffix: true })}
-                            </span>
-                          )}
-                          {responsibility.estimated_duration_minutes && (
-                            <span>
-                              Duration: {responsibility.estimated_duration_minutes}m
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </Card>
-                </Link>
-              ))}
+
+                        <Pagination paginator={responsibilities} />
+                    </>
+                )}
             </div>
-          )}
-        </div>
-      </div>
-    </AuthenticatedLayout>
-  );
+        </AuthenticatedLayout>
+    );
 }
