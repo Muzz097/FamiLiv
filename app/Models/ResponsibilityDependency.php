@@ -2,11 +2,16 @@
 
 namespace App\Models;
 
+use Database\Factories\ResponsibilityDependencyFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class ResponsibilityDependency extends Model
 {
+    /** @use HasFactory<ResponsibilityDependencyFactory> */
+    use HasFactory;
+
     protected $fillable = [
         'household_id',
         'source_responsibility_id',

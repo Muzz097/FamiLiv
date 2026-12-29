@@ -15,8 +15,8 @@ class StoreAvailabilityRequest extends FormRequest
     {
         return [
             'membership_id' => 'required|integer|exists:household_memberships,id',
-            'starts_at' => 'required|date_time',
-            'ends_at' => 'required|date_time|after:starts_at',
+            'starts_at' => 'required|date',
+            'ends_at' => 'required|date|after:starts_at',
             'status' => 'required|in:available,limited,unavailable',
             'reason_category' => 'nullable|string|max:100',
             'note' => 'nullable|string|max:500',

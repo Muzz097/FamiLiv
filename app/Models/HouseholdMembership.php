@@ -2,11 +2,16 @@
 
 namespace App\Models;
 
+use Database\Factories\HouseholdMembershipFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class HouseholdMembership extends Model
 {
+    /** @use HasFactory<HouseholdMembershipFactory> */
+    use HasFactory;
+
     protected $fillable = [
         'household_id',
         'user_id',

@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use Database\Factories\HouseholdFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Household extends Model
 {
+    /** @use HasFactory<HouseholdFactory> */
+    use HasFactory;
+
     protected $fillable = [
         'name',
         'timezone',

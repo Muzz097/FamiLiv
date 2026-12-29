@@ -29,15 +29,18 @@ Route::middleware('auth')->group(function () {
             ->name('invitations.revoke');
 
         // Responsibility routes
-        Route::resource('responsibilities', ResponsibilityController::class);
+        Route::resource('responsibilities', ResponsibilityController::class)
+            ->names('households.responsibilities');
 
         // Availability routes
-        Route::resource('availability', AvailabilityController::class);
+        Route::resource('availability', AvailabilityController::class)
+            ->names('households.availability');
 
         // Dependency routes
-        Route::resource('dependencies', ResponsibilityDependencyController::class);
+        Route::resource('dependencies', ResponsibilityDependencyController::class)
+            ->names('households.dependencies');
         Route::post('/dependencies/{dependency}/confirm', [ResponsibilityDependencyController::class, 'confirm'])
-            ->name('dependencies.confirm');
+            ->name('households.dependencies.confirm');
     });
 
     // Invitation routes

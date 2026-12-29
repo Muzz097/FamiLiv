@@ -2,11 +2,16 @@
 
 namespace App\Models;
 
+use Database\Factories\AvailabilityFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Availability extends Model
 {
+    /** @use HasFactory<AvailabilityFactory> */
+    use HasFactory;
+
     protected $fillable = [
         'household_id',
         'membership_id',
@@ -34,6 +39,11 @@ class Availability extends Model
     public function membership(): BelongsTo
     {
         return $this->belongsTo(HouseholdMembership::class);
+    }
+
+    public function householdMembership(): BelongsTo
+    {
+        return $this->membership();
     }
 
     public function createdBy(): BelongsTo

@@ -70,6 +70,7 @@ class ResponsibilityController extends Controller
 
     public function show(Household $household, Responsibility $responsibility)
     {
+        abort_unless($responsibility->household_id === $household->id, 404);
         $this->authorize('view', $responsibility);
 
         $responsibility->load([
@@ -88,6 +89,7 @@ class ResponsibilityController extends Controller
 
     public function edit(Household $household, Responsibility $responsibility)
     {
+        abort_unless($responsibility->household_id === $household->id, 404);
         $this->authorize('update', $responsibility);
 
         $members = $household->activeMemberships()
@@ -105,6 +107,7 @@ class ResponsibilityController extends Controller
 
     public function update(Household $household, Responsibility $responsibility, UpdateResponsibilityRequest $request)
     {
+        abort_unless($responsibility->household_id === $household->id, 404);
         $this->authorize('update', $responsibility);
 
         $action = new UpdateResponsibilityAction;
@@ -116,6 +119,7 @@ class ResponsibilityController extends Controller
 
     public function destroy(Household $household, Responsibility $responsibility)
     {
+        abort_unless($responsibility->household_id === $household->id, 404);
         $this->authorize('delete', $responsibility);
 
         $responsibility->delete();

@@ -5,7 +5,6 @@ namespace Database\Factories;
 use App\Models\Household;
 use App\Models\HouseholdMembership;
 use App\Models\Responsibility;
-use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class ResponsibilityFactory extends Factory
@@ -18,7 +17,11 @@ class ResponsibilityFactory extends Factory
             'household_id' => Household::factory(),
             'title' => $this->faker->sentence(3),
             'description' => $this->faker->paragraph(),
-            'owner_membership_id' => HouseholdMembership::factory(),
+            'owner_membership_id' => function (array $attributes) {
+                return HouseholdMembership::factory()
+                    ->create(['household_id' => $attributes['household_id']])
+                    ->id;
+            },
             'backup_membership_id' => null,
             'category' => $this->faker->word(),
             'status' => $this->faker->randomElement(['planned', 'active', 'completed', 'cancelled']),
@@ -29,11 +32,13 @@ class ResponsibilityFactory extends Factory
             'planning_load' => $this->faker->numberBetween(1, 10),
             'coordination_load' => $this->faker->numberBetween(1, 10),
             'priority' => $this->faker->randomElement(['low', 'medium', 'high', 'critical']),
-            'created_by' => User::factory(),
+            'created_by' => function (array $attributes) {
+                return HouseholdMembership::findOrFail($attributes['owner_membership_id'])->user_id;
+            },
         ];
     }
 
-    public function status($status): self
+    public function status(string $status): self
     {
         return $this->state(fn (array $attributes) => [
             'status' => $status,
