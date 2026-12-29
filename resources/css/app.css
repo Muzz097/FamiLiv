@@ -13,6 +13,13 @@
     --color-paper: #f4f2eb;
     --color-warm: #e8a16c;
 
+    /* Supporting semantic palette */
+    --color-sage: #5f7f70;
+    --color-sage-soft: #e6efe9;
+    --color-terracotta: #b85d43;
+    --color-terracotta-soft: #f7e9e4;
+    --color-charcoal: #22303e;
+
     /* Semantic tokens */
     --color-canvas: #f4f2eb;
     --color-surface: #fffdf8;
