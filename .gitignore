@@ -14,3 +14,10 @@ build/
 *.log
 .DS_Store
 Thumbs.db
+
+# Runtime artifacts (jangan di-track)
+database/database.sqlite
+database/*.sqlite
+database/*.sqlite-*
+.phpunit.result.cache
+*.cache

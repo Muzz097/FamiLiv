@@ -2,8 +2,121 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../js/**/*.{ts,tsx}';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    /* FamiLiv brand palette */
+    --color-midnight: #102b46;
+    --color-editorial: #3478d4;
+    --color-forest: #16785f;
+    --color-mint: #bde8d5;
+    --color-paper: #f4f2eb;
+    --color-warm: #e8a16c;
+
+    /* Semantic tokens */
+    --color-canvas: #f4f2eb;
+    --color-surface: #fffdf8;
+    --color-surface-strong: #ffffff;
+    --color-ink: #102b46;
+    --color-ink-soft: #40566b;
+    --color-ink-muted: #5f7285;
+    --color-line: #dcd8cc;
+    --color-line-strong: #c5bfb0;
+    --color-primary: #3478d4;
+    --color-primary-strong: #245fa9;
+    --color-primary-soft: #e6effb;
+    --color-success: #16785f;
+    --color-success-soft: #e2f3ec;
+    --color-warning: #a65f1f;
+    --color-warning-soft: #fbebdc;
+    --color-danger: #b42318;
+    --color-danger-soft: #fdeae8;
+    --color-focus: #3478d4;
+
+    /* Typography */
+    --font-display: 'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+    --font-sans: 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* Shape */
+    --radius-sm: 0.375rem;
+    --radius-md: 0.625rem;
+    --radius-lg: 0.875rem;
+    --radius-xl: 1.25rem;
+    --radius-2xl: 1.75rem;
+
+    --shadow-panel: 0 1px 2px rgba(16, 43, 70, 0.04), 0 12px 32px -20px rgba(16, 43, 70, 0.28);
+    --shadow-float: 0 24px 60px -28px rgba(16, 43, 70, 0.35);
+}
+
+@layer base {
+    html {
+        color-scheme: light;
+        text-rendering: optimizeLegibility;
+    }
+
+    body {
+        min-height: 100vh;
+        background-color: var(--color-canvas);
+        color: var(--color-ink);
+        font-feature-settings: 'ss01' 1;
+    }
+
+    h1,
+    h2,
+    h3 {
+        font-family: var(--font-display);
+        font-weight: 600;
+        letter-spacing: -0.015em;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+    }
+
+    ::selection {
+        background-color: var(--color-mint);
+        color: var(--color-midnight);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+@layer utilities {
+    .text-balance {
+        text-wrap: balance;
+    }
+
+    .text-pretty {
+        text-wrap: pretty;
+    }
+
+    .paper-grid {
+        background-image:
+            linear-gradient(to right, rgba(16, 43, 70, 0.045) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(16, 43, 70, 0.045) 1px, transparent 1px);
+        background-size: 32px 32px;
+    }
+
+    .sr-only-focusable:not(:focus) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border-width: 0;
+    }
 }
