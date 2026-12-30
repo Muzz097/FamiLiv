@@ -62,6 +62,10 @@ Route::middleware('auth')->group(function () {
     });
 
     // Invitation acceptance / rejection (authenticated recipient)
+    Route::post('/invitations/pending/{invitation}/accept', [InvitationController::class, 'acceptPending'])
+        ->name('invitations.accept-pending');
+    Route::post('/invitations/pending/{invitation}/reject', [InvitationController::class, 'rejectPending'])
+        ->name('invitations.reject-pending');
     Route::post('/invitations/{token}/accept', [InvitationController::class, 'accept'])
         ->name('invitations.accept');
     Route::post('/invitations/{token}/reject', [InvitationController::class, 'reject'])

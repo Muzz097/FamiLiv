@@ -5,6 +5,24 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#102B46">
 
+        <script>
+            (function () {
+                try {
+                    var stored = localStorage.getItem('familiv-theme') || 'system';
+                    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                    var resolved = stored === 'dark' || (stored === 'system' && prefersDark) ? 'dark' : 'light';
+                    var root = document.documentElement;
+                    root.classList.toggle('dark', resolved === 'dark');
+                    root.setAttribute('data-theme', resolved);
+                    root.style.colorScheme = resolved;
+                    var meta = document.querySelector('meta[name="theme-color"]');
+                    if (meta) {
+                        meta.setAttribute('content', resolved === 'dark' ? '#091827' : '#F4F2EB');
+                    }
+                } catch (e) {}
+            })();
+        </script>
+
         <title inertia>{{ config('app.name', 'FamiLiv') }}</title>
 
         <!-- Fonts: Fraunces (display), Manrope (interface), JetBrains Mono (data) -->

@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source '../js/**/*.{ts,tsx}';
@@ -12,32 +14,36 @@
     --color-mint: #bde8d5;
     --color-paper: #f4f2eb;
     --color-warm: #e8a16c;
+    --color-window-gold: #f5c05a;
+    --color-deep-bg: #091827;
 
     /* Supporting semantic palette */
     --color-sage: #5f7f70;
     --color-sage-soft: #e6efe9;
-    --color-terracotta: #b85d43;
+    --color-terracotta: #c44a35;
     --color-terracotta-soft: #f7e9e4;
     --color-charcoal: #22303e;
+    --color-slate-ink: #52616d;
 
-    /* Semantic tokens */
+    /* Semantic tokens (light defaults) */
     --color-canvas: #f4f2eb;
     --color-surface: #fffdf8;
     --color-surface-strong: #ffffff;
+    --color-surface-elevated: #ffffff;
     --color-ink: #102b46;
     --color-ink-soft: #40566b;
-    --color-ink-muted: #5f7285;
-    --color-line: #dcd8cc;
+    --color-ink-muted: #52616d;
+    --color-line: #d9d7ce;
     --color-line-strong: #c5bfb0;
     --color-primary: #3478d4;
     --color-primary-strong: #245fa9;
     --color-primary-soft: #e6effb;
     --color-success: #16785f;
     --color-success-soft: #e2f3ec;
-    --color-warning: #a65f1f;
+    --color-warning: #a66b24;
     --color-warning-soft: #fbebdc;
-    --color-danger: #b42318;
-    --color-danger-soft: #fdeae8;
+    --color-danger: #c44a35;
+    --color-danger-soft: #f8e8e4;
     --color-focus: #3478d4;
 
     /* Typography */
@@ -56,6 +62,31 @@
     --shadow-float: 0 24px 60px -28px rgba(16, 43, 70, 0.35);
 }
 
+:root.dark {
+    color-scheme: dark;
+    --color-canvas: #091827;
+    --color-surface: #102b46;
+    --color-surface-strong: #15324e;
+    --color-surface-elevated: #18344c;
+    --color-ink: #f4f2eb;
+    --color-ink-soft: #cbd5df;
+    --color-ink-muted: #b6c3ce;
+    --color-line: #2c4559;
+    --color-line-strong: #3c5970;
+    --color-primary: #4c91e8;
+    --color-primary-strong: #6aa5ee;
+    --color-primary-soft: #173654;
+    --color-success: #62c69e;
+    --color-success-soft: #13362f;
+    --color-warning: #f5c05a;
+    --color-warning-soft: #362c1a;
+    --color-danger: #e77a68;
+    --color-danger-soft: #3d2120;
+    --color-focus: #4c91e8;
+    --shadow-panel: 0 1px 2px rgba(3, 10, 18, 0.32), 0 14px 36px -22px rgba(3, 10, 18, 0.72);
+    --shadow-float: 0 24px 60px -26px rgba(3, 10, 18, 0.82);
+}
+
 @layer base {
     html {
         color-scheme: light;
@@ -67,6 +98,9 @@
         background-color: var(--color-canvas);
         color: var(--color-ink);
         font-feature-settings: 'ss01' 1;
+        transition:
+            background-color 220ms ease,
+            color 220ms ease;
     }
 
     h1,

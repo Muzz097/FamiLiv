@@ -1,4 +1,6 @@
+import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react';
+import { MotionConfig } from 'motion/react';
 import { createRoot } from 'react-dom/client';
 import '../css/app.css';
 
@@ -19,7 +21,13 @@ createInertiaApp({
         return page().then((module) => module.default);
     },
     setup({ el, App, props }) {
-        createRoot(el).render(<App {...props} />);
+        createRoot(el).render(
+            <ThemeProvider>
+                <MotionConfig reducedMotion="user">
+                    <App {...props} />
+                </MotionConfig>
+            </ThemeProvider>,
+        );
     },
     progress: {
         color: '#3478D4',

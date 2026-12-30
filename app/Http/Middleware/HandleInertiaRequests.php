@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Household;
+use App\Models\HouseholdInvitation;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -33,21 +34,75 @@ class HandleInertiaRequests extends Middleware
         $user = $request->user();
 
         $currentMembership = null;
+        $currentHousehold = null;
+        $userHouseholds = [];
+        $pendingInvitations = [];
         $household = $request->route('household');
 
-        if ($user && $household instanceof Household) {
-            $membership = $household->activeMemberships()
-                ->where('user_id', $user->id)
-                ->first(['id', 'household_id', 'role', 'status']);
+        if ($user) {
+            $households = $user->activeHouseholds()
+                ->orderBy('name')
+                ->get(['households.id', 'households.name', 'households.timezone']);
 
-            if ($membership) {
-                $currentMembership = [
-                    'id' => $membership->id,
-                    'household_id' => $membership->household_id,
-                    'role' => $membership->role,
-                    'status' => $membership->status,
+            $memberships = $user->householdMemberships()
+                ->where('status', 'active')
+                ->whereIn('household_id', $households->pluck('id'))
+                ->get(['id', 'household_id', 'role', 'status'])
+                ->keyBy('household_id');
+
+            $userHouseholds = $households->map(function (Household $item) use ($memberships) {
+                $membership = $memberships->get($item->id);
+
+                return [
+                    'id' => $item->id,
+                    'name' => $item->name,
+                    'timezone' => $item->timezone,
+                    'role' => $membership?->role,
+                ];
+            })->values()->all();
+
+            if ($household instanceof Household) {
+                $membership = $memberships->get($household->id);
+
+                if ($membership) {
+                    $currentMembership = [
+                        'id' => $membership->id,
+                        'household_id' => $membership->household_id,
+                        'role' => $membership->role,
+                        'status' => $membership->status,
+                    ];
+                    $currentHousehold = [
+                        'id' => $household->id,
+                        'name' => $household->name,
+                        'timezone' => $household->timezone,
+                    ];
+                }
+            } elseif ($households->isNotEmpty()) {
+                $first = $households->first();
+                $currentHousehold = [
+                    'id' => $first->id,
+                    'name' => $first->name,
+                    'timezone' => $first->timezone,
                 ];
             }
+
+            $pendingInvitations = fn () => HouseholdInvitation::query()
+                ->where('email', $user->email)
+                ->pending()
+                ->with(['household:id,name', 'creator:id,name'])
+                ->orderBy('expires_at')
+                ->limit(10)
+                ->get()
+                ->map(fn (HouseholdInvitation $invitation) => [
+                    'id' => $invitation->id,
+                    'household_name' => $invitation->household?->name,
+                    'inviter_name' => $invitation->creator?->name,
+                    'email' => $invitation->email,
+                    'role' => $invitation->role,
+                    'expires_at' => $invitation->expires_at?->toIso8601String(),
+                ])
+                ->values()
+                ->all();
         }
 
         return [
@@ -66,6 +121,9 @@ class HandleInertiaRequests extends Middleware
                 'status' => fn () => $request->session()->get('status'),
             ],
             'currentMembership' => $currentMembership,
+            'currentHousehold' => $currentHousehold,
+            'households' => $userHouseholds,
+            'pendingInvitations' => $pendingInvitations,
         ];
     }
 }

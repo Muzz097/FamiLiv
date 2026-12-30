@@ -240,8 +240,8 @@ export default function InvitationAccept({
                                     >
                                         <Check aria-hidden="true" />
                                         {processing
-                                            ? 'Working…'
-                                            : 'Accept invitation'}
+                                            ? 'Joining household...'
+                                            : 'Accept Invitation'}
                                     </Button>
                                     <Button
                                         type="button"

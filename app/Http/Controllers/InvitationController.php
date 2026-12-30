@@ -84,6 +84,58 @@ class InvitationController extends Controller
     }
 
     /**
+     * Accept a pending invitation associated with the authenticated user's email
+     * without exposing the invitation token.
+     */
+    public function acceptPending(Request $request, int $invitation)
+    {
+        try {
+            $membership = (new AcceptInvitationAction)->executeForUserInvitation($request->user(), $invitation);
+
+            return redirect()->route('households.dashboard', $membership->household_id)
+                ->with('success', 'You have successfully joined the household.');
+        } catch (\Exception $e) {
+            return back()->withErrors(['invitation' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Decline a pending invitation associated with the authenticated user's email.
+     */
+    public function rejectPending(Request $request, int $invitation)
+    {
+        $user = $request->user();
+
+        $result = DB::transaction(function () use ($invitation, $user) {
+            $record = HouseholdInvitation::whereKey($invitation)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $record || ! $record->isPending()) {
+                return 'Invalid or expired invitation.';
+            }
+
+            if ($record->email !== $user->email) {
+                return 'This invitation is for a different email address.';
+            }
+
+            $record->update([
+                'status' => 'rejected',
+                'accepted_by' => $user->id,
+                'accepted_at' => now(),
+            ]);
+
+            return null;
+        });
+
+        if ($result !== null) {
+            return back()->withErrors(['invitation' => $result]);
+        }
+
+        return back()->with('success', 'Invitation declined.');
+    }
+
+    /**
      * Revoke an invitation (owner only).
      */
     public function revoke(Household $household, HouseholdInvitation $invitation)

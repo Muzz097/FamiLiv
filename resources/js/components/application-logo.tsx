@@ -9,7 +9,7 @@ export default function ApplicationLogo({ className }: { className?: string }) {
             )}
         >
             <span
-                className="bg-midnight text-paper relative flex size-8 items-center justify-center rounded-[10px]"
+                className="bg-midnight text-paper dark:bg-surface-elevated dark:ring-line relative flex size-8 items-center justify-center rounded-[10px] dark:ring-1"
                 aria-hidden="true"
             >
                 <svg viewBox="0 0 24 24" className="size-5" fill="none">

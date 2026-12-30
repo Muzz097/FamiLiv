@@ -22,12 +22,14 @@ class OnboardingController extends Controller
         $pendingInvitations = HouseholdInvitation::query()
             ->where('email', $user->email)
             ->pending()
-            ->with('household:id,name')
+            ->with(['household:id,name', 'creator:id,name'])
             ->orderBy('expires_at')
             ->get()
             ->map(fn (HouseholdInvitation $invitation) => [
                 'id' => $invitation->id,
                 'household_name' => $invitation->household?->name,
+                'inviter_name' => $invitation->creator?->name,
+                'email' => $invitation->email,
                 'role' => $invitation->role,
                 'expires_at' => $invitation->expires_at?->toIso8601String(),
             ])

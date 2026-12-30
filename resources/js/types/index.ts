@@ -39,6 +39,19 @@ export interface HouseholdSummary {
     timezone: string;
 }
 
+export interface SharedHousehold extends HouseholdSummary {
+    role?: MembershipRole | null;
+}
+
+export interface PendingInvitationSummary {
+    id: number;
+    household_name?: string | null;
+    inviter_name?: string | null;
+    email: string;
+    role: MembershipRole | string;
+    expires_at?: string | null;
+}
+
 export interface Household {
     id: number;
     name: string;
@@ -74,4 +87,7 @@ export type PageProps<
     };
     flash: Flash;
     currentMembership: MembershipSummary | null;
+    currentHousehold?: HouseholdSummary | null;
+    households?: SharedHousehold[];
+    pendingInvitations?: PendingInvitationSummary[];
 };
