@@ -1,6 +1,8 @@
 import ApplicationLogo from '@/components/application-logo';
+import HouseCutawaySection from '@/components/landing/HouseCutawaySection';
 import InteractivePreview from '@/components/landing/InteractivePreview';
 import LivingHouseholdHero, {
+    HeroLandscape,
     STORY_STAGES,
     storyPalette,
     type CandidateId,
@@ -11,16 +13,22 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { PageProps } from '@/types';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowRight } from 'lucide-react';
-import { motion, useMotionValue, useReducedMotion } from 'motion/react';
+import { ArrowDown, ArrowRight, Menu, X } from 'lucide-react';
+import {
+    AnimatePresence,
+    motion,
+    useMotionValue,
+    useReducedMotion,
+} from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 
 const navLinks = [
-    { href: '#cerita', label: 'Cerita' },
-    { href: '#cara-kerja', label: 'Dampak' },
-    { href: '#simulasi', label: 'Persetujuan' },
+    { href: '#fitur-rumah', label: 'Fitur' },
+    { href: '#cerita', label: 'Cara Kerja' },
     { href: '#privasi', label: 'Privasi' },
 ];
+
+const NAV_EASE = [0.16, 1, 0.3, 1] as const;
 
 function reveal(reduced: boolean | null, direction: 'left' | 'right' | 'up') {
     if (reduced) {
@@ -28,15 +36,15 @@ function reveal(reduced: boolean | null, direction: 'left' | 'right' | 'up') {
     }
     const offset =
         direction === 'left'
-            ? { x: -28, y: 0 }
+            ? { x: -24, y: 0 }
             : direction === 'right'
-              ? { x: 32, y: 0 }
-              : { x: 0, y: 22 };
+              ? { x: 24, y: 0 }
+              : { x: 0, y: 20 };
     return {
         initial: { opacity: 0, ...offset },
         whileInView: { opacity: 1, x: 0, y: 0 },
         viewport: { once: true, amount: 0.2 },
-        transition: { duration: 0.55, ease: [0.16, 1, 0.3, 1] as const },
+        transition: { duration: 0.55, ease: NAV_EASE },
     };
 }
 
@@ -62,7 +70,10 @@ export default function Welcome({ auth }: PageProps) {
     const [mobileOpen, setMobileOpen] = useState(false);
 
     const stage: StoryStage = STORY_STAGES[stageIndex] ?? 'hero';
-    const backdrop = storyPalette(stage, night).top;
+    const currentPalette = storyPalette(stage, night);
+    const backdrop = currentPalette.top;
+    const isDarkScene = currentPalette.night;
+    const headerDark = night || (scrolled && stage === 'closing');
     const compact = scrolled && !expanded && !mobileOpen;
     const recipient = candidate === 'dina' ? 'Dina' : 'Tanti';
     const motionEnabled = reduced !== true;
@@ -99,11 +110,17 @@ export default function Welcome({ auth }: PageProps) {
             const marker = window.innerHeight * 0.5;
             let index = stageRef.current;
             let draw = 1;
+            const firstTop =
+                beats.length > 0 ? beats[0].getBoundingClientRect().top : 0;
             const passed =
                 beats.length > 0 &&
                 beats[beats.length - 1].getBoundingClientRect().bottom <=
                     marker;
-            if (passed) {
+
+            if (firstTop > marker) {
+                index = 0;
+                draw = 0.65;
+            } else if (passed) {
                 index = beats.length - 1;
                 draw = 1;
             } else {
@@ -125,14 +142,14 @@ export default function Welcome({ auth }: PageProps) {
             }
         };
         const onScroll = () => {
-            setScrolled(window.scrollY > 28);
+            setScrolled(window.scrollY > 40);
             if (frame) {
                 return;
             }
             frame = window.requestAnimationFrame(update);
         };
         update();
-        setScrolled(window.scrollY > 28);
+        setScrolled(window.scrollY > 40);
         window.addEventListener('scroll', onScroll, { passive: true });
         window.addEventListener('resize', onScroll);
         return () => {
@@ -168,13 +185,21 @@ export default function Welcome({ auth }: PageProps) {
     const homeHref = route('home');
     const primaryHref = auth.user ? route('dashboard') : route('register');
     const primaryLabel = auth.user ? 'Buka Dasbor' : 'Buat Rumah Tangga';
+    const sheetDarkClass = isDarkScene ? 'story-sheet-dark' : '';
+    const storyInk = isDarkScene ? 'text-[#F4F2EB]' : 'text-[#102B46]';
+    const storyMuted = isDarkScene ? 'text-[#BDD0E2]' : 'text-[#40566b]';
+    const logoDarkClass = headerDark
+        ? 'text-[#F4F2EB] [&>span:first-child]:bg-[#F4F2EB] [&>span:first-child]:text-[#102B46]'
+        : 'text-[#102B46]';
 
     return (
         <>
             <Head title="FamiLiv — Saat rencana berubah, rumah tetap berjalan" />
             <div
-                ref={storyRef}
-                className="living-story min-h-screen overflow-x-clip text-[#102B46]"
+                className={cn(
+                    'living-story min-h-screen overflow-x-clip',
+                    night ? 'text-[#F4F2EB]' : 'text-[#102B46]',
+                )}
                 style={{ backgroundColor: backdrop }}
             >
                 <a
@@ -184,15 +209,23 @@ export default function Welcome({ auth }: PageProps) {
                     Lompat ke konten utama
                 </a>
 
-                <header className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-3">
+                {/* Floating Translucent Navbar — shrinks smoothly into centered logo pill on scroll */}
+                <header className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-3 sm:pt-4">
                     <div className="flex w-full max-w-5xl flex-col items-center">
-                        <div
+                        <motion.div
                             ref={navRef}
+                            layout={motionEnabled}
+                            transition={{
+                                layout: { duration: 0.38, ease: NAV_EASE },
+                            }}
                             className={cn(
-                                'pointer-events-auto flex h-14 items-center overflow-hidden rounded-full border border-[#102B46]/15 bg-[#F4F2EB] text-[#102B46] shadow-[0_16px_40px_-28px_rgba(16,43,70,0.85)] transition-[max-width,padding] duration-300',
+                                'pointer-events-auto relative flex h-14 items-center rounded-full border backdrop-blur-md transition-[width,max-width,padding,background-color,border-color,color,box-shadow] duration-300',
+                                headerDark
+                                    ? 'border-[#F4F2EB]/18 bg-[#0C2036]/75 text-[#F4F2EB] shadow-[0_18px_48px_-26px_rgba(3,10,18,0.92)]'
+                                    : 'border-[#102B46]/12 bg-white/75 text-[#102B46] shadow-[0_18px_44px_-28px_rgba(16,43,70,0.55)]',
                                 compact
-                                    ? 'w-14 max-w-14 justify-center px-1.5'
-                                    : 'w-full max-w-5xl justify-between gap-2 px-2 sm:px-3',
+                                    ? 'w-auto justify-center px-3'
+                                    : 'w-full justify-between gap-2 px-3 sm:px-4',
                             )}
                             onMouseEnter={() => {
                                 if (
@@ -235,10 +268,11 @@ export default function Welcome({ auth }: PageProps) {
                                 }
                             }}
                         >
+                            {/* Left: Logo (interactive pill trigger on mobile / compact) */}
                             <button
                                 ref={logoButtonRef}
                                 type="button"
-                                className="cursor-pointer rounded-full md:hidden"
+                                className="inline-flex cursor-pointer items-center rounded-full md:hidden"
                                 aria-expanded={mobileOpen}
                                 aria-controls="mobile-nav"
                                 aria-label={
@@ -249,450 +283,438 @@ export default function Welcome({ auth }: PageProps) {
                                 onClick={() => setMobileOpen((open) => !open)}
                             >
                                 <ApplicationLogo
-                                    className={cn(
-                                        'text-lg',
-                                        compact &&
-                                            '[&>span:last-child]:sr-only',
-                                    )}
+                                    className={cn('text-lg', logoDarkClass)}
                                 />
                             </button>
+
                             <Link
                                 href={homeHref}
-                                className="hidden rounded-full md:inline-flex"
-                                aria-label="Beranda FamiLiv"
+                                className="hidden shrink-0 items-center rounded-full md:inline-flex"
+                                aria-label={
+                                    compact
+                                        ? 'Perluas navigasi FamiLiv'
+                                        : 'Beranda FamiLiv'
+                                }
                                 onClick={(event) => {
-                                    if (scrolled && !expanded) {
+                                    if (compact) {
                                         event.preventDefault();
                                         setExpanded(true);
                                     }
                                 }}
                             >
                                 <ApplicationLogo
-                                    className={cn(
-                                        'text-lg',
-                                        compact &&
-                                            '[&>span:last-child]:sr-only',
-                                    )}
+                                    className={cn('text-lg', logoDarkClass)}
                                 />
                             </Link>
 
-                            <nav
-                                aria-label="Navigasi utama"
-                                className={cn(
-                                    'items-center gap-1',
-                                    compact ? 'hidden' : 'hidden md:flex',
+                            {/* Center: Navigation links (smoothly fade/collapse into pill) */}
+                            <AnimatePresence initial={false}>
+                                {!compact && (
+                                    <motion.nav
+                                        key="desktop-nav"
+                                        aria-label="Navigasi utama"
+                                        initial={
+                                            motionEnabled
+                                                ? { opacity: 0, width: 0 }
+                                                : false
+                                        }
+                                        animate={{ opacity: 1, width: 'auto' }}
+                                        exit={
+                                            motionEnabled
+                                                ? { opacity: 0, width: 0 }
+                                                : undefined
+                                        }
+                                        transition={{
+                                            duration: 0.28,
+                                            ease: NAV_EASE,
+                                        }}
+                                        className="hidden items-center gap-1 overflow-hidden whitespace-nowrap md:flex"
+                                    >
+                                        {navLinks.map((link) => (
+                                            <a
+                                                key={link.href}
+                                                href={link.href}
+                                                className={cn(
+                                                    'cursor-pointer rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors',
+                                                    headerDark
+                                                        ? 'text-[#E4EDF5] hover:bg-[#F4F2EB]/12 hover:text-white'
+                                                        : 'text-[#102B46] hover:bg-[#102B46]/7',
+                                                )}
+                                            >
+                                                {link.label}
+                                            </a>
+                                        ))}
+                                    </motion.nav>
                                 )}
-                                inert={compact ? true : undefined}
-                            >
-                                {navLinks.map((link) => (
-                                    <a
-                                        key={link.href}
-                                        href={link.href}
-                                        className="cursor-pointer rounded-full px-3 py-1.5 text-sm font-semibold hover:bg-[#102B46]/5"
-                                    >
-                                        {link.label}
-                                    </a>
-                                ))}
-                            </nav>
+                            </AnimatePresence>
 
-                            <div
-                                className={cn(
-                                    'ml-auto items-center gap-1',
-                                    compact ? 'hidden' : 'hidden md:flex',
-                                )}
-                                inert={compact ? true : undefined}
-                            >
-                                {auth.user ? (
-                                    <Button
-                                        asChild
-                                        size="sm"
-                                        variant="secondary"
-                                        className="cursor-pointer rounded-full"
+                            {/* Right: Masuk & Daftar / CTA */}
+                            <AnimatePresence initial={false}>
+                                {!compact && (
+                                    <motion.div
+                                        key="desktop-actions"
+                                        initial={
+                                            motionEnabled
+                                                ? { opacity: 0, width: 0 }
+                                                : false
+                                        }
+                                        animate={{ opacity: 1, width: 'auto' }}
+                                        exit={
+                                            motionEnabled
+                                                ? { opacity: 0, width: 0 }
+                                                : undefined
+                                        }
+                                        transition={{
+                                            duration: 0.28,
+                                            ease: NAV_EASE,
+                                        }}
+                                        className="hidden shrink-0 items-center gap-1.5 overflow-hidden whitespace-nowrap md:flex"
                                     >
-                                        <Link href={route('dashboard')}>
-                                            Dasbor
-                                        </Link>
-                                    </Button>
-                                ) : (
-                                    <>
-                                        <Button
-                                            asChild
-                                            size="sm"
-                                            variant="ghost"
-                                            className="cursor-pointer rounded-full"
-                                        >
-                                            <Link href={route('login')}>
-                                                Masuk
-                                            </Link>
-                                        </Button>
-                                        <Button
-                                            asChild
-                                            size="sm"
-                                            variant="secondary"
-                                            className="cursor-pointer rounded-full"
-                                        >
-                                            <Link href={route('register')}>
-                                                Mulai
-                                            </Link>
-                                        </Button>
-                                    </>
-                                )}
-                            </div>
-
-                            {!compact && (
-                                <div className="md:hidden">
-                                    <Button
-                                        asChild
-                                        size="sm"
-                                        variant="secondary"
-                                        className="cursor-pointer rounded-full"
-                                    >
-                                        <Link href={primaryHref}>
-                                            {auth.user ? 'Dasbor' : 'Mulai'}
-                                        </Link>
-                                    </Button>
-                                </div>
-                            )}
-                        </div>
-
-                        {mobileOpen && (
-                            <div
-                                id="mobile-nav"
-                                className="pointer-events-auto mt-2 w-full max-w-sm border border-[#102B46]/15 bg-[#F4F2EB] p-3 text-[#102B46] md:hidden"
-                            >
-                                <nav
-                                    aria-label="Navigasi seluler"
-                                    className="flex flex-col"
-                                >
-                                    {navLinks.map((link) => (
-                                        <a
-                                            key={link.href}
-                                            href={link.href}
-                                            onClick={closeMobile}
-                                            className="cursor-pointer px-2 py-3 text-base font-semibold"
-                                        >
-                                            {link.label}
-                                        </a>
-                                    ))}
-                                    <Link
-                                        href={homeHref}
-                                        onClick={closeMobile}
-                                        className="px-2 py-3 text-base font-semibold"
-                                    >
-                                        Beranda
-                                    </Link>
-                                </nav>
-                                <div className="mt-2 flex flex-col gap-2 border-t border-[#102B46]/10 pt-3">
-                                    {auth.user ? (
-                                        <Button
-                                            asChild
-                                            variant="secondary"
-                                            className="w-full rounded-full"
-                                        >
-                                            <Link href={route('dashboard')}>
-                                                Buka Dasbor
-                                            </Link>
-                                        </Button>
-                                    ) : (
-                                        <>
+                                        {auth.user ? (
                                             <Button
                                                 asChild
-                                                variant="outline"
-                                                className="w-full rounded-full"
+                                                size="sm"
+                                                variant="secondary"
+                                                className={cn(
+                                                    'cursor-pointer rounded-full px-4',
+                                                    headerDark &&
+                                                        'bg-[#F4F2EB] text-[#102B46] hover:bg-white',
+                                                )}
                                             >
-                                                <Link
-                                                    href={route('login')}
-                                                    onClick={closeMobile}
-                                                >
-                                                    Masuk
+                                                <Link href={route('dashboard')}>
+                                                    Buka Dasbor
                                                 </Link>
                                             </Button>
+                                        ) : (
+                                            <>
+                                                <Button
+                                                    asChild
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    className={cn(
+                                                        'cursor-pointer rounded-full px-3.5',
+                                                        headerDark
+                                                            ? 'text-[#F4F2EB] hover:bg-[#F4F2EB]/12 hover:text-white'
+                                                            : 'text-[#102B46] hover:bg-[#102B46]/7',
+                                                    )}
+                                                >
+                                                    <Link href={route('login')}>
+                                                        Masuk
+                                                    </Link>
+                                                </Button>
+                                                <Button
+                                                    asChild
+                                                    size="sm"
+                                                    variant="secondary"
+                                                    className={cn(
+                                                        'cursor-pointer rounded-full px-4',
+                                                        headerDark &&
+                                                            'bg-[#F4F2EB] text-[#102B46] hover:bg-white',
+                                                    )}
+                                                >
+                                                    <Link
+                                                        href={route('register')}
+                                                    >
+                                                        Daftar
+                                                    </Link>
+                                                </Button>
+                                            </>
+                                        )}
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+
+                            {/* Mobile compact controls when expanded */}
+                            {!compact && (
+                                <div className="flex items-center gap-1.5 md:hidden">
+                                    <Button
+                                        asChild
+                                        size="sm"
+                                        variant="secondary"
+                                        className={cn(
+                                            'cursor-pointer rounded-full px-3.5',
+                                            headerDark &&
+                                                'bg-[#F4F2EB] text-[#102B46] hover:bg-white',
+                                        )}
+                                    >
+                                        <Link href={primaryHref}>
+                                            {auth.user ? 'Dasbor' : 'Daftar'}
+                                        </Link>
+                                    </Button>
+                                    <button
+                                        type="button"
+                                        aria-label={
+                                            mobileOpen
+                                                ? 'Tutup menu'
+                                                : 'Buka menu'
+                                        }
+                                        aria-expanded={mobileOpen}
+                                        aria-controls="mobile-nav"
+                                        onClick={() =>
+                                            setMobileOpen((open) => !open)
+                                        }
+                                        className={cn(
+                                            'inline-flex size-9 cursor-pointer items-center justify-center rounded-full transition-colors',
+                                            headerDark
+                                                ? 'text-[#F4F2EB] hover:bg-[#F4F2EB]/12'
+                                                : 'text-[#102B46] hover:bg-[#102B46]/8',
+                                        )}
+                                    >
+                                        {mobileOpen ? (
+                                            <X
+                                                className="size-4"
+                                                aria-hidden="true"
+                                            />
+                                        ) : (
+                                            <Menu
+                                                className="size-4"
+                                                aria-hidden="true"
+                                            />
+                                        )}
+                                    </button>
+                                </div>
+                            )}
+                        </motion.div>
+
+                        <AnimatePresence>
+                            {mobileOpen && (
+                                <motion.div
+                                    id="mobile-nav"
+                                    initial={
+                                        motionEnabled
+                                            ? { opacity: 0, y: -8, scale: 0.98 }
+                                            : false
+                                    }
+                                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                                    exit={
+                                        motionEnabled
+                                            ? { opacity: 0, y: -8, scale: 0.98 }
+                                            : undefined
+                                    }
+                                    transition={{
+                                        duration: 0.22,
+                                        ease: NAV_EASE,
+                                    }}
+                                    className={cn(
+                                        'pointer-events-auto mt-2 w-full max-w-sm rounded-2xl border p-3 backdrop-blur-md md:hidden',
+                                        headerDark
+                                            ? 'border-[#F4F2EB]/18 bg-[#0C2036]/92 text-[#F4F2EB] shadow-[0_24px_60px_-28px_rgba(0,0,0,0.9)]'
+                                            : 'border-[#102B46]/12 bg-white/90 text-[#102B46] shadow-[0_24px_60px_-28px_rgba(16,43,70,0.45)]',
+                                    )}
+                                >
+                                    <nav
+                                        aria-label="Navigasi seluler"
+                                        className="flex flex-col"
+                                    >
+                                        {navLinks.map((link) => (
+                                            <a
+                                                key={link.href}
+                                                href={link.href}
+                                                onClick={closeMobile}
+                                                className={cn(
+                                                    'cursor-pointer rounded-xl px-3 py-2.5 text-base font-semibold transition-colors',
+                                                    headerDark
+                                                        ? 'hover:bg-[#F4F2EB]/10'
+                                                        : 'hover:bg-[#102B46]/6',
+                                                )}
+                                            >
+                                                {link.label}
+                                            </a>
+                                        ))}
+                                    </nav>
+                                    <div
+                                        className={cn(
+                                            'mt-2 flex flex-col gap-2 border-t pt-3',
+                                            headerDark
+                                                ? 'border-[#F4F2EB]/12'
+                                                : 'border-[#102B46]/10',
+                                        )}
+                                    >
+                                        {auth.user ? (
                                             <Button
                                                 asChild
                                                 variant="secondary"
-                                                className="w-full rounded-full"
+                                                className={cn(
+                                                    'w-full rounded-full',
+                                                    headerDark &&
+                                                        'bg-[#F4F2EB] text-[#102B46] hover:bg-white',
+                                                )}
                                             >
-                                                <Link
-                                                    href={route('register')}
-                                                    onClick={closeMobile}
+                                                <Link href={route('dashboard')}>
+                                                    Buka Dasbor
+                                                </Link>
+                                            </Button>
+                                        ) : (
+                                            <>
+                                                <Button
+                                                    asChild
+                                                    variant="outline"
+                                                    className={cn(
+                                                        'w-full rounded-full',
+                                                        headerDark &&
+                                                            'border-[#F4F2EB]/25 bg-transparent text-[#F4F2EB] hover:bg-[#F4F2EB]/10',
+                                                    )}
                                                 >
-                                                    Buat Rumah Tangga
-                                                </Link>
-                                            </Button>
-                                        </>
-                                    )}
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                </header>
-
-                <div className="relative">
-                    <div className="sticky top-16 z-20 h-[46vh] lg:hidden">
-                        <LivingHouseholdHero
-                            storyRef={storyRef}
-                            stage={stage}
-                            decision={decision}
-                            candidate={candidate}
-                            night={night}
-                            storyMotion={{
-                                draw: drawMotion,
-                                stage: stageMotion,
-                                decision: decisionMotion,
-                                candidate: candidateMotion,
-                            }}
-                            motionEnabled={motionEnabled}
-                        />
-                    </div>
-
-                    <main
-                        id="main-content"
-                        className="relative z-10 -mt-[46vh] lg:mt-0 lg:grid lg:grid-cols-[minmax(22rem,36rem)_minmax(0,1fr)]"
-                    >
-                        <div>
-                            <article
-                                id="cerita"
-                                data-story-beat="hero"
-                                className="flex min-h-svh scroll-mt-24 items-end px-4 pt-[52vh] pb-14 sm:px-6 lg:items-center lg:px-10 lg:py-28 xl:px-14"
-                            >
-                                <motion.div
-                                    {...reveal(reduced, 'left')}
-                                    className="story-sheet w-full max-w-xl px-6 py-8 sm:px-8 sm:py-10"
-                                >
-                                    <h1 className="font-display text-[2.55rem] leading-[1.02] font-semibold text-balance text-[#102B46] sm:text-5xl">
-                                        Saat rencana berubah, rumah tetap
-                                        berjalan.
-                                    </h1>
-                                    <p className="mt-4 text-base leading-relaxed text-[#40566b]">
-                                        FamiLiv membuat tanggung jawab rumah
-                                        tangga terlihat, dampaknya
-                                        terantisipasi, dan pengalihannya hanya
-                                        terjadi jika penerima setuju.
-                                    </p>
-                                    <div className="mt-7 flex flex-wrap gap-3">
-                                        <Button
-                                            asChild
-                                            size="lg"
-                                            variant="secondary"
-                                            className="cursor-pointer rounded-full"
-                                        >
-                                            <Link href={primaryHref}>
-                                                {primaryLabel}
-                                                <ArrowRight aria-hidden="true" />
-                                            </Link>
-                                        </Button>
-                                        <Button
-                                            asChild
-                                            size="lg"
-                                            variant="outline"
-                                            className="cursor-pointer rounded-full"
-                                        >
-                                            <a href="#simulasi">
-                                                Lihat satu sore
-                                            </a>
-                                        </Button>
-                                    </div>
-                                    <p className="mt-5 text-sm leading-relaxed text-[#40566b]">
-                                        Yang sudah dapat dipakai: rumah tangga,
-                                        anggota, tanggung jawab, ketersediaan,
-                                        ketergantungan yang dikonfirmasi, dan
-                                        Ripple Map. Plan B, Smart Handover,
-                                        serta RATA masih dikembangkan.
-                                    </p>
-                                </motion.div>
-                            </article>
-
-                            <article
-                                id="gangguan"
-                                data-story-beat="disruption"
-                                className="flex min-h-svh scroll-mt-24 items-end px-4 pt-[52vh] pb-14 sm:px-6 lg:items-center lg:px-10 lg:py-28 xl:px-14"
-                            >
-                                <motion.div
-                                    {...reveal(reduced, 'right')}
-                                    className="story-sheet w-full max-w-xl px-6 py-8 sm:px-8 sm:py-10"
-                                >
-                                    <p className="font-mono text-sm text-[#102B46]">
-                                        15.00
-                                    </p>
-                                    <h2 className="font-display mt-2 text-4xl leading-[1.05] font-semibold text-balance text-[#102B46] sm:text-5xl">
-                                        Pukul tiga, Raka harus lembur.
-                                    </h2>
-                                    <p className="mt-4 text-base leading-relaxed text-[#40566b]">
-                                        Ia menandai tidak tersedia. Tidak perlu
-                                        alasan medis atau cerita pribadi. Benang
-                                        menuju jemput sekolah mengendur.
-                                        Pemiliknya masih Raka.
-                                    </p>
-                                </motion.div>
-                            </article>
-
-                            <article
-                                id="cara-kerja"
-                                data-story-beat="impact"
-                                className="flex min-h-svh scroll-mt-24 items-end px-4 pt-[52vh] pb-14 sm:px-6 lg:items-center lg:px-10 lg:py-28 xl:px-14"
-                            >
-                                <motion.div
-                                    {...reveal(reduced, 'up')}
-                                    className="story-sheet w-full max-w-xl px-6 py-8 sm:px-8 sm:py-10"
-                                >
-                                    <h2 className="font-display text-4xl leading-[1.05] font-semibold text-balance text-[#102B46] sm:text-5xl">
-                                        Satu jadwal bergeser, yang lain ikut.
-                                    </h2>
-                                    <p className="mt-4 text-base leading-relaxed text-[#40566b]">
-                                        Jemput sekolah
-                                        <span className="font-mono text-xs">
-                                            {' '}
-                                            16.45{' '}
-                                        </span>
-                                        bergantung pada Raka. Siapkan makan
-                                        malam
-                                        <span className="font-mono text-xs">
-                                            {' '}
-                                            18.15{' '}
-                                        </span>
-                                        bergantung pada waktu tiba di rumah.
-                                        Ripple Map mengikuti relasi yang
-                                        dikonfirmasi keluarga, bukan tebakan
-                                        baru.
-                                    </p>
-                                    <p className="mt-3 text-sm leading-relaxed text-[#40566b]">
-                                        Lingkaran adalah orang, persegi adalah
-                                        tanggung jawab. Biru informasi, koral
-                                        terdampak, kuning usulan, hijau
-                                        terhubung.
-                                    </p>
-                                </motion.div>
-                            </article>
-
-                            <article
-                                id="fitur"
-                                data-story-beat="alternatives"
-                                className="flex min-h-svh scroll-mt-24 items-end px-4 pt-[52vh] pb-14 sm:px-6 lg:items-center lg:px-10 lg:py-28 xl:px-14"
-                            >
-                                <motion.div
-                                    {...reveal(reduced, 'left')}
-                                    className="story-sheet w-full max-w-xl px-6 py-8 sm:px-8 sm:py-10"
-                                >
-                                    <h2 className="font-display text-4xl leading-[1.05] font-semibold text-balance text-[#102B46] sm:text-5xl">
-                                        Siapa yang bisa bantu?
-                                    </h2>
-                                    <p className="mt-4 text-base leading-relaxed text-[#40566b]">
-                                        Contoh ilustratif, bukan data rumah
-                                        tangga Anda. Plan B di dalam aplikasi
-                                        masih dikembangkan. RATA, nanti,
-                                        memisahkan waktu, upaya, perencanaan,
-                                        dan koordinasi sebagai bahan diskusi —
-                                        bukan peringkat.
-                                    </p>
-                                    <InteractivePreview
-                                        mode="alternatives"
-                                        candidate={candidate}
-                                        decision={decision}
-                                        onCandidate={setCandidate}
-                                        onAccept={() => setDecision('accepted')}
-                                        onReject={() => setDecision('rejected')}
-                                        onReset={() => setDecision('pending')}
-                                    />
-                                </motion.div>
-                            </article>
-
-                            <article
-                                id="simulasi"
-                                data-story-beat="consent"
-                                className="flex min-h-svh scroll-mt-24 items-end px-4 pt-[52vh] pb-14 sm:px-6 lg:items-center lg:px-10 lg:py-28 xl:px-14"
-                            >
-                                <motion.div
-                                    {...reveal(reduced, 'right')}
-                                    className="story-sheet w-full max-w-xl px-6 py-8 sm:px-8 sm:py-10"
-                                >
-                                    <h2 className="font-display text-4xl leading-[1.05] font-semibold text-balance text-[#102B46] sm:text-5xl">
-                                        {recipient} yang memutuskan.
-                                    </h2>
-                                    <InteractivePreview
-                                        mode="consent"
-                                        candidate={candidate}
-                                        decision={decision}
-                                        onCandidate={setCandidate}
-                                        onAccept={() => setDecision('accepted')}
-                                        onReject={() => setDecision('rejected')}
-                                        onReset={() => setDecision('pending')}
-                                    />
-                                </motion.div>
-                            </article>
-
-                            <article
-                                id="privasi"
-                                data-story-beat="privacy"
-                                className="flex min-h-svh scroll-mt-24 items-end px-4 pt-[52vh] pb-14 sm:px-6 lg:items-center lg:px-10 lg:py-28 xl:px-14"
-                            >
-                                <motion.div
-                                    {...reveal(reduced, 'up')}
-                                    className="story-sheet w-full max-w-xl px-6 py-8 sm:px-8 sm:py-10"
-                                >
-                                    <h2 className="font-display text-4xl leading-[1.05] font-semibold text-balance text-[#102B46] sm:text-5xl">
-                                        Urusan rumah tetap di rumah.
-                                    </h2>
-                                    <p className="mt-4 text-base leading-relaxed text-[#40566b]">
-                                        Pagar menutup halaman. Tanggung jawab,
-                                        ketersediaan, dan relasi hanya ada di
-                                        rumah tangga yang Anda ikuti. Undangan
-                                        anggota dikelola pemilik. Usulan tidak
-                                        mengubah pemilik tanpa penerimaan.
-                                    </p>
-                                </motion.div>
-                            </article>
-
-                            <article
-                                id="mulai"
-                                data-story-beat="closing"
-                                className="flex min-h-svh scroll-mt-24 items-end px-4 pt-[52vh] pb-14 sm:px-6 lg:items-center lg:px-10 lg:py-28 xl:px-14"
-                            >
-                                <motion.div
-                                    {...reveal(reduced, 'left')}
-                                    className="story-sheet w-full max-w-xl px-6 py-8 sm:px-8 sm:py-10"
-                                >
-                                    <h2 className="font-display text-4xl leading-[1.05] font-semibold text-balance text-[#102B46] sm:text-5xl">
-                                        Mulai dari rumahmu sendiri.
-                                    </h2>
-                                    <p className="mt-4 text-base leading-relaxed text-[#40566b]">
-                                        {decision === 'accepted'
-                                            ? `Dalam simulasi ini, jemput sekolah berpindah ke ${recipient}.`
-                                            : decision === 'rejected'
-                                              ? 'Dalam simulasi ini, jemput sekolah tetap milik Raka.'
-                                              : 'Simulasi di atas belum memindahkan apa pun.'}{' '}
-                                        Catat tanggung jawab, ketersediaan, dan
-                                        ketergantungan yang keluarga konfirmasi.
-                                    </p>
-                                    <div className="mt-7 flex flex-wrap gap-3">
-                                        <Button
-                                            asChild
-                                            size="lg"
-                                            variant="secondary"
-                                            className="cursor-pointer rounded-full"
-                                        >
-                                            <Link href={primaryHref}>
-                                                {primaryLabel}
-                                                <ArrowRight aria-hidden="true" />
-                                            </Link>
-                                        </Button>
-                                        {!auth.user && (
-                                            <Button
-                                                asChild
-                                                size="lg"
-                                                variant="outline"
-                                                className="cursor-pointer rounded-full"
-                                            >
-                                                <Link href={route('login')}>
-                                                    Masuk
-                                                </Link>
-                                            </Button>
+                                                    <Link
+                                                        href={route('login')}
+                                                        onClick={closeMobile}
+                                                    >
+                                                        Masuk
+                                                    </Link>
+                                                </Button>
+                                                <Button
+                                                    asChild
+                                                    variant="secondary"
+                                                    className={cn(
+                                                        'w-full rounded-full',
+                                                        headerDark &&
+                                                            'bg-[#F4F2EB] text-[#102B46] hover:bg-white',
+                                                    )}
+                                                >
+                                                    <Link
+                                                        href={route('register')}
+                                                        onClick={closeMobile}
+                                                    >
+                                                        Buat Rumah Tangga
+                                                    </Link>
+                                                </Button>
+                                            </>
                                         )}
                                     </div>
                                 </motion.div>
-                            </article>
-                        </div>
+                            )}
+                        </AnimatePresence>
+                    </div>
+                </header>
 
-                        <div className="sticky top-0 hidden h-svh lg:block">
+                <main id="main-content">
+                    {/* 1. WHAT FAMILIV IS — Full-viewport landscape hero */}
+                    <section
+                        id="beranda"
+                        className="relative flex min-h-svh w-full flex-col overflow-hidden"
+                    >
+                        <HeroLandscape
+                            night={night}
+                            motionEnabled={motionEnabled}
+                        />
+
+                        {/* Subtle atmospheric wash solely for typography clarity, never a box */}
+                        <div
+                            className="pointer-events-none absolute inset-0"
+                            aria-hidden="true"
+                            style={{
+                                background: night
+                                    ? 'linear-gradient(108deg, rgba(7,21,37,0.72) 0%, rgba(7,21,37,0.34) 48%, transparent 74%)'
+                                    : 'linear-gradient(108deg, rgba(244,242,235,0.48) 0%, rgba(244,242,235,0.16) 44%, transparent 70%)',
+                            }}
+                        />
+
+                        <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-start px-5 pt-28 pb-56 sm:px-8 sm:pt-32 lg:items-center lg:px-10 lg:py-28">
+                            <motion.div
+                                initial={
+                                    motionEnabled
+                                        ? { opacity: 0, y: 18 }
+                                        : false
+                                }
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.65, ease: NAV_EASE }}
+                                className="max-w-xl lg:max-w-[36rem]"
+                            >
+                                <p
+                                    className={cn(
+                                        'font-mono text-xs font-semibold tracking-widest uppercase',
+                                        night
+                                            ? 'text-[#BDE8D5]'
+                                            : 'text-[#102B46]',
+                                    )}
+                                >
+                                    Platform Ketahanan Rumah Tangga
+                                </p>
+                                <h1
+                                    className={cn(
+                                        'font-display mt-3 text-[2.65rem] leading-[1.03] font-semibold tracking-tight text-balance sm:text-6xl lg:text-[4.1rem]',
+                                        night
+                                            ? 'text-[#F4F2EB]'
+                                            : 'text-[#102B46]',
+                                    )}
+                                >
+                                    Saat rencana berubah,
+                                    <br />
+                                    rumah tetap berjalan.
+                                </h1>
+                                <p
+                                    className={cn(
+                                        'mt-5 max-w-[34rem] text-base leading-relaxed font-medium sm:text-lg',
+                                        night
+                                            ? 'text-[#E1EBF4]'
+                                            : 'text-[#163452]',
+                                    )}
+                                >
+                                    FamiLiv adalah aplikasi web untuk keluarga:
+                                    catat siapa mengerjakan apa, siapa tersedia
+                                    kapan, dan lihat apa saja yang ikut
+                                    terdampak saat jadwal berubah.
+                                </p>
+
+                                <div className="mt-8 flex flex-wrap items-center gap-3">
+                                    <Button
+                                        asChild
+                                        size="lg"
+                                        variant="secondary"
+                                        className={cn(
+                                            'cursor-pointer rounded-full px-6 shadow-sm',
+                                            night &&
+                                                'bg-[#F4F2EB] text-[#102B46] hover:bg-white',
+                                        )}
+                                    >
+                                        <Link href={primaryHref}>
+                                            {primaryLabel}
+                                            <ArrowRight aria-hidden="true" />
+                                        </Link>
+                                    </Button>
+                                    <Button
+                                        asChild
+                                        size="lg"
+                                        variant="outline"
+                                        className={cn(
+                                            'cursor-pointer rounded-full px-6 backdrop-blur-sm',
+                                            night
+                                                ? 'border-[#F4F2EB]/35 bg-[#0C2036]/55 text-[#F4F2EB] hover:bg-[#0C2036]/80'
+                                                : 'border-[#102B46]/25 bg-white/70 text-[#102B46] hover:bg-white/95',
+                                        )}
+                                    >
+                                        <a href="#fitur-rumah">
+                                            Buka denah fitur
+                                            <ArrowDown aria-hidden="true" />
+                                        </a>
+                                    </Button>
+                                </div>
+
+                                <p
+                                    className={cn(
+                                        'mt-6 max-w-md text-xs leading-relaxed font-semibold sm:text-sm',
+                                        night
+                                            ? 'text-[#C8DBE9]'
+                                            : 'text-[#1C3B58]',
+                                    )}
+                                >
+                                    Sudah tersedia: rumah tangga, anggota,
+                                    tanggung jawab, ketersediaan, ketergantungan
+                                    yang dikonfirmasi, dan Ripple Map.
+                                </p>
+                            </motion.div>
+                        </div>
+                    </section>
+
+                    {/* 2. ITS FEATURES — Architectural cutaway "Rumah Dibuka" */}
+                    <HouseCutawaySection
+                        dark={night}
+                        motionEnabled={motionEnabled}
+                    />
+
+                    {/* 3. HOW IT WORKS — Preserved scroll-driven storytelling */}
+                    <div ref={storyRef} className="relative">
+                        <div className="sticky top-16 z-20 h-[46vh] lg:hidden">
                             <LivingHouseholdHero
                                 storyRef={storyRef}
                                 stage={stage}
@@ -708,29 +730,436 @@ export default function Welcome({ auth }: PageProps) {
                                 motionEnabled={motionEnabled}
                             />
                         </div>
-                    </main>
-                </div>
 
-                <footer className="relative z-10 bg-[#F4F2EB] text-[#102B46]">
+                        <div className="relative z-10 -mt-[46vh] lg:mt-0 lg:grid lg:grid-cols-[minmax(22rem,36rem)_minmax(0,1fr)]">
+                            <div>
+                                <article
+                                    id="cerita"
+                                    data-story-beat="hero"
+                                    className="flex min-h-svh scroll-mt-24 items-end px-4 pt-[52vh] pb-14 sm:px-6 lg:items-center lg:px-10 lg:py-28 xl:px-14"
+                                >
+                                    <motion.div
+                                        {...reveal(reduced, 'left')}
+                                        className={cn(
+                                            'story-sheet w-full max-w-xl px-6 py-8 sm:px-8 sm:py-10',
+                                            sheetDarkClass,
+                                        )}
+                                    >
+                                        <p
+                                            className={cn(
+                                                'font-mono text-xs font-semibold tracking-widest uppercase',
+                                                isDarkScene
+                                                    ? 'text-[#BDE8D5]'
+                                                    : 'text-[#16785F]',
+                                            )}
+                                        >
+                                            Cara Kerja · Satu Sore Keluarga
+                                        </p>
+                                        <h2
+                                            className={cn(
+                                                'font-display mt-2 text-[2.2rem] leading-[1.05] font-semibold text-balance sm:text-5xl',
+                                                storyInk,
+                                            )}
+                                        >
+                                            Sore yang tenang di rumah.
+                                        </h2>
+                                        <p
+                                            className={cn(
+                                                'mt-4 text-base leading-relaxed',
+                                                storyMuted,
+                                            )}
+                                        >
+                                            Raka bertanggung jawab menjemput
+                                            anak sekolah. Makan malam di rumah
+                                            bergantung pada waktu tiba mereka.
+                                            Semua benang masih tersambung rapi.
+                                        </p>
+                                        <p
+                                            className={cn(
+                                                'mt-4 text-sm leading-relaxed',
+                                                storyMuted,
+                                            )}
+                                        >
+                                            Gulir ke bawah untuk melihat apa
+                                            yang terjadi saat rencana berubah
+                                            mendadak. Data pada cerita ini
+                                            bersifat ilustratif.
+                                        </p>
+                                    </motion.div>
+                                </article>
+
+                                <article
+                                    id="gangguan"
+                                    data-story-beat="disruption"
+                                    className="flex min-h-svh scroll-mt-24 items-end px-4 pt-[52vh] pb-14 sm:px-6 lg:items-center lg:px-10 lg:py-28 xl:px-14"
+                                >
+                                    <motion.div
+                                        {...reveal(reduced, 'right')}
+                                        className={cn(
+                                            'story-sheet w-full max-w-xl px-6 py-8 sm:px-8 sm:py-10',
+                                            sheetDarkClass,
+                                        )}
+                                    >
+                                        <p
+                                            className={cn(
+                                                'font-mono text-sm',
+                                                storyInk,
+                                            )}
+                                        >
+                                            15.00
+                                        </p>
+                                        <h2
+                                            className={cn(
+                                                'font-display mt-2 text-4xl leading-[1.05] font-semibold text-balance sm:text-5xl',
+                                                storyInk,
+                                            )}
+                                        >
+                                            Pukul tiga, Raka harus lembur.
+                                        </h2>
+                                        <p
+                                            className={cn(
+                                                'mt-4 text-base leading-relaxed',
+                                                storyMuted,
+                                            )}
+                                        >
+                                            Ia menandai tidak tersedia. Tidak
+                                            perlu alasan medis atau cerita
+                                            pribadi. Benang menuju jemput
+                                            sekolah mengendur. Pemiliknya masih
+                                            Raka.
+                                        </p>
+                                    </motion.div>
+                                </article>
+
+                                <article
+                                    id="cara-kerja"
+                                    data-story-beat="impact"
+                                    className="flex min-h-svh scroll-mt-24 items-end px-4 pt-[52vh] pb-14 sm:px-6 lg:items-center lg:px-10 lg:py-28 xl:px-14"
+                                >
+                                    <motion.div
+                                        {...reveal(reduced, 'up')}
+                                        className={cn(
+                                            'story-sheet w-full max-w-xl px-6 py-8 sm:px-8 sm:py-10',
+                                            sheetDarkClass,
+                                        )}
+                                    >
+                                        <h2
+                                            className={cn(
+                                                'font-display text-4xl leading-[1.05] font-semibold text-balance sm:text-5xl',
+                                                storyInk,
+                                            )}
+                                        >
+                                            Satu jadwal bergeser, yang lain
+                                            ikut.
+                                        </h2>
+                                        <p
+                                            className={cn(
+                                                'mt-4 text-base leading-relaxed',
+                                                storyMuted,
+                                            )}
+                                        >
+                                            Jemput sekolah
+                                            <span className="font-mono text-xs">
+                                                {' '}
+                                                16.45{' '}
+                                            </span>
+                                            bergantung pada Raka. Siapkan makan
+                                            malam
+                                            <span className="font-mono text-xs">
+                                                {' '}
+                                                18.15{' '}
+                                            </span>
+                                            bergantung pada waktu tiba di rumah.
+                                            Ripple Map mengikuti relasi yang
+                                            dikonfirmasi keluarga, bukan tebakan
+                                            baru.
+                                        </p>
+                                        <p
+                                            className={cn(
+                                                'mt-3 text-sm leading-relaxed',
+                                                storyMuted,
+                                            )}
+                                        >
+                                            Lingkaran adalah orang, persegi
+                                            adalah tanggung jawab. Biru
+                                            informasi, koral terdampak, kuning
+                                            usulan, hijau terhubung.
+                                        </p>
+                                    </motion.div>
+                                </article>
+
+                                <article
+                                    id="fitur"
+                                    data-story-beat="alternatives"
+                                    className="flex min-h-svh scroll-mt-24 items-end px-4 pt-[52vh] pb-14 sm:px-6 lg:items-center lg:px-10 lg:py-28 xl:px-14"
+                                >
+                                    <motion.div
+                                        {...reveal(reduced, 'left')}
+                                        className={cn(
+                                            'story-sheet w-full max-w-xl px-6 py-8 sm:px-8 sm:py-10',
+                                            sheetDarkClass,
+                                        )}
+                                    >
+                                        <h2
+                                            className={cn(
+                                                'font-display text-4xl leading-[1.05] font-semibold text-balance sm:text-5xl',
+                                                storyInk,
+                                            )}
+                                        >
+                                            Siapa yang bisa bantu?
+                                        </h2>
+                                        <p
+                                            className={cn(
+                                                'mt-4 text-base leading-relaxed',
+                                                storyMuted,
+                                            )}
+                                        >
+                                            Contoh ilustratif, bukan data rumah
+                                            tangga Anda. Plan B di dalam
+                                            aplikasi masih dikembangkan. RATA,
+                                            nanti, memisahkan waktu, upaya,
+                                            perencanaan, dan koordinasi sebagai
+                                            bahan diskusi — bukan peringkat.
+                                        </p>
+                                        <InteractivePreview
+                                            mode="alternatives"
+                                            candidate={candidate}
+                                            decision={decision}
+                                            onCandidate={setCandidate}
+                                            onAccept={() =>
+                                                setDecision('accepted')
+                                            }
+                                            onReject={() =>
+                                                setDecision('rejected')
+                                            }
+                                            onReset={() =>
+                                                setDecision('pending')
+                                            }
+                                            dark={isDarkScene}
+                                        />
+                                    </motion.div>
+                                </article>
+
+                                <article
+                                    id="simulasi"
+                                    data-story-beat="consent"
+                                    className="flex min-h-svh scroll-mt-24 items-end px-4 pt-[52vh] pb-14 sm:px-6 lg:items-center lg:px-10 lg:py-28 xl:px-14"
+                                >
+                                    <motion.div
+                                        {...reveal(reduced, 'right')}
+                                        className={cn(
+                                            'story-sheet w-full max-w-xl px-6 py-8 sm:px-8 sm:py-10',
+                                            sheetDarkClass,
+                                        )}
+                                    >
+                                        <h2
+                                            className={cn(
+                                                'font-display text-4xl leading-[1.05] font-semibold text-balance sm:text-5xl',
+                                                storyInk,
+                                            )}
+                                        >
+                                            {recipient} yang memutuskan.
+                                        </h2>
+                                        <InteractivePreview
+                                            mode="consent"
+                                            candidate={candidate}
+                                            decision={decision}
+                                            onCandidate={setCandidate}
+                                            onAccept={() =>
+                                                setDecision('accepted')
+                                            }
+                                            onReject={() =>
+                                                setDecision('rejected')
+                                            }
+                                            onReset={() =>
+                                                setDecision('pending')
+                                            }
+                                            dark={isDarkScene}
+                                        />
+                                    </motion.div>
+                                </article>
+
+                                <article
+                                    id="privasi"
+                                    data-story-beat="privacy"
+                                    className="flex min-h-svh scroll-mt-24 items-end px-4 pt-[52vh] pb-14 sm:px-6 lg:items-center lg:px-10 lg:py-28 xl:px-14"
+                                >
+                                    <motion.div
+                                        {...reveal(reduced, 'up')}
+                                        className={cn(
+                                            'story-sheet w-full max-w-xl px-6 py-8 sm:px-8 sm:py-10',
+                                            sheetDarkClass,
+                                        )}
+                                    >
+                                        <h2
+                                            className={cn(
+                                                'font-display text-4xl leading-[1.05] font-semibold text-balance sm:text-5xl',
+                                                storyInk,
+                                            )}
+                                        >
+                                            Urusan rumah tetap di rumah.
+                                        </h2>
+                                        <p
+                                            className={cn(
+                                                'mt-4 text-base leading-relaxed',
+                                                storyMuted,
+                                            )}
+                                        >
+                                            Pagar menutup halaman. Tanggung
+                                            jawab, ketersediaan, dan relasi
+                                            hanya ada di rumah tangga yang Anda
+                                            ikuti. Undangan anggota dikelola
+                                            pemilik. Usulan tidak mengubah
+                                            pemilik tanpa penerimaan.
+                                        </p>
+                                    </motion.div>
+                                </article>
+
+                                {/* 4. GET STARTED — Closing night scene */}
+                                <article
+                                    id="mulai"
+                                    data-story-beat="closing"
+                                    className="flex min-h-svh scroll-mt-24 items-end px-4 pt-[52vh] pb-14 sm:px-6 lg:items-center lg:px-10 lg:py-28 xl:px-14"
+                                >
+                                    <motion.div
+                                        {...reveal(reduced, 'left')}
+                                        className={cn(
+                                            'story-sheet w-full max-w-xl px-6 py-8 sm:px-8 sm:py-10',
+                                            sheetDarkClass,
+                                        )}
+                                    >
+                                        <h2
+                                            className={cn(
+                                                'font-display text-4xl leading-[1.05] font-semibold text-balance sm:text-5xl',
+                                                storyInk,
+                                            )}
+                                        >
+                                            Mulai dari rumahmu sendiri.
+                                        </h2>
+                                        <p
+                                            className={cn(
+                                                'mt-4 text-base leading-relaxed',
+                                                storyMuted,
+                                            )}
+                                        >
+                                            {decision === 'accepted'
+                                                ? `Dalam simulasi ini, jemput sekolah berpindah ke ${recipient}.`
+                                                : decision === 'rejected'
+                                                  ? 'Dalam simulasi ini, jemput sekolah tetap milik Raka.'
+                                                  : 'Simulasi di atas belum memindahkan apa pun.'}{' '}
+                                            Catat tanggung jawab, ketersediaan,
+                                            dan ketergantungan yang keluarga
+                                            konfirmasi.
+                                        </p>
+                                        <div className="mt-7 flex flex-wrap gap-3">
+                                            <Button
+                                                asChild
+                                                size="lg"
+                                                variant="secondary"
+                                                className={cn(
+                                                    'cursor-pointer rounded-full',
+                                                    isDarkScene &&
+                                                        'bg-[#F4F2EB] text-[#102B46] hover:bg-white',
+                                                )}
+                                            >
+                                                <Link href={primaryHref}>
+                                                    {primaryLabel}
+                                                    <ArrowRight aria-hidden="true" />
+                                                </Link>
+                                            </Button>
+                                            {!auth.user && (
+                                                <Button
+                                                    asChild
+                                                    size="lg"
+                                                    variant="outline"
+                                                    className={cn(
+                                                        'cursor-pointer rounded-full',
+                                                        isDarkScene &&
+                                                            'border-[#F4F2EB]/30 bg-transparent text-[#F4F2EB] hover:bg-[#F4F2EB]/10',
+                                                    )}
+                                                >
+                                                    <Link href={route('login')}>
+                                                        Masuk
+                                                    </Link>
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </motion.div>
+                                </article>
+                            </div>
+
+                            <div className="sticky top-0 hidden h-svh lg:block">
+                                <LivingHouseholdHero
+                                    storyRef={storyRef}
+                                    stage={stage}
+                                    decision={decision}
+                                    candidate={candidate}
+                                    night={night}
+                                    storyMotion={{
+                                        draw: drawMotion,
+                                        stage: stageMotion,
+                                        decision: decisionMotion,
+                                        candidate: candidateMotion,
+                                    }}
+                                    motionEnabled={motionEnabled}
+                                />
+                            </div>
+                        </div>
+                    </div>
+                </main>
+
+                <footer
+                    className={cn(
+                        'relative z-10 border-t transition-colors duration-500',
+                        isDarkScene
+                            ? 'border-[#F4F2EB]/12 bg-[#071525] text-[#F4F2EB]'
+                            : 'border-[#102B46]/10 bg-[#F4F2EB] text-[#102B46]',
+                    )}
+                >
                     <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-12 sm:px-6 lg:flex-row lg:items-start lg:justify-between lg:px-8">
                         <div className="max-w-sm">
                             <Link href={homeHref} aria-label="Beranda FamiLiv">
-                                <ApplicationLogo className="text-lg" />
+                                <ApplicationLogo
+                                    className={cn(
+                                        'text-lg',
+                                        isDarkScene &&
+                                            'text-[#F4F2EB] [&>span:first-child]:bg-[#F4F2EB] [&>span:first-child]:text-[#102B46]',
+                                    )}
+                                />
                             </Link>
-                            <p className="mt-3 text-sm leading-relaxed text-[#40566b]">
+                            <p
+                                className={cn(
+                                    'mt-3 text-sm leading-relaxed',
+                                    isDarkScene
+                                        ? 'text-[#BDD0E2]'
+                                        : 'text-[#40566b]',
+                                )}
+                            >
                                 Beyond Household Management. Towards Household
                                 Resilience.
                             </p>
                         </div>
                         <div className="grid grid-cols-2 gap-10 text-sm">
                             <div>
-                                <p className="font-semibold">Cerita</p>
-                                <ul className="mt-3 space-y-2 text-[#40566b]">
+                                <p className="font-semibold">Jelajah</p>
+                                <ul
+                                    className={cn(
+                                        'mt-3 space-y-2',
+                                        isDarkScene
+                                            ? 'text-[#BDD0E2]'
+                                            : 'text-[#40566b]',
+                                    )}
+                                >
                                     {navLinks.map((link) => (
                                         <li key={link.href}>
                                             <a
                                                 href={link.href}
-                                                className="hover:text-[#102B46]"
+                                                className={cn(
+                                                    'transition-colors',
+                                                    isDarkScene
+                                                        ? 'hover:text-white'
+                                                        : 'hover:text-[#102B46]',
+                                                )}
                                             >
                                                 {link.label}
                                             </a>
@@ -740,12 +1169,24 @@ export default function Welcome({ auth }: PageProps) {
                             </div>
                             <div>
                                 <p className="font-semibold">Akun</p>
-                                <ul className="mt-3 space-y-2 text-[#40566b]">
+                                <ul
+                                    className={cn(
+                                        'mt-3 space-y-2',
+                                        isDarkScene
+                                            ? 'text-[#BDD0E2]'
+                                            : 'text-[#40566b]',
+                                    )}
+                                >
                                     {auth.user ? (
                                         <li>
                                             <Link
                                                 href={route('dashboard')}
-                                                className="hover:text-[#102B46]"
+                                                className={cn(
+                                                    'transition-colors',
+                                                    isDarkScene
+                                                        ? 'hover:text-white'
+                                                        : 'hover:text-[#102B46]',
+                                                )}
                                             >
                                                 Buka Dasbor
                                             </Link>
@@ -755,7 +1196,12 @@ export default function Welcome({ auth }: PageProps) {
                                             <li>
                                                 <Link
                                                     href={route('login')}
-                                                    className="hover:text-[#102B46]"
+                                                    className={cn(
+                                                        'transition-colors',
+                                                        isDarkScene
+                                                            ? 'hover:text-white'
+                                                            : 'hover:text-[#102B46]',
+                                                    )}
                                                 >
                                                     Masuk
                                                 </Link>
@@ -763,7 +1209,12 @@ export default function Welcome({ auth }: PageProps) {
                                             <li>
                                                 <Link
                                                     href={route('register')}
-                                                    className="hover:text-[#102B46]"
+                                                    className={cn(
+                                                        'transition-colors',
+                                                        isDarkScene
+                                                            ? 'hover:text-white'
+                                                            : 'hover:text-[#102B46]',
+                                                    )}
                                                 >
                                                     Buat Rumah Tangga
                                                 </Link>
@@ -774,7 +1225,14 @@ export default function Welcome({ auth }: PageProps) {
                             </div>
                         </div>
                     </div>
-                    <div className="mx-auto max-w-7xl border-t border-[#102B46]/10 px-4 py-5 text-xs text-[#40566b] sm:px-6 lg:px-8">
+                    <div
+                        className={cn(
+                            'mx-auto max-w-7xl border-t px-4 py-5 text-xs sm:px-6 lg:px-8',
+                            isDarkScene
+                                ? 'border-[#F4F2EB]/10 text-[#89A5C2]'
+                                : 'border-[#102B46]/10 text-[#40566b]',
+                        )}
+                    >
                         Saat rencana berubah, rumah tetap berjalan.
                     </div>
                 </footer>

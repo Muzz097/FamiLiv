@@ -36,6 +36,7 @@ export default function InteractivePreview({
     onAccept,
     onReject,
     onReset,
+    dark = false,
 }: {
     mode: 'alternatives' | 'consent';
     candidate: CandidateId;
@@ -44,15 +45,18 @@ export default function InteractivePreview({
     onAccept: () => void;
     onReject: () => void;
     onReset: () => void;
+    dark?: boolean;
 }) {
     const recipient = candidate === 'dina' ? 'Dina' : 'Tanti';
     const decided = decision !== 'pending';
+    const muted = dark ? 'text-[#BDD0E2]' : 'text-[#40566b]';
+    const ink = dark ? 'text-[#F4F2EB]' : 'text-[#102B46]';
 
     if (mode === 'alternatives') {
         return (
             <div className="mt-6">
                 <fieldset disabled={decided}>
-                    <legend className="text-sm leading-relaxed text-[#40566b]">
+                    <legend className={cn('text-sm leading-relaxed', muted)}>
                         Bandingkan dua alternatif. Memilih di sini belum
                         memindahkan tanggung jawab.
                     </legend>
@@ -66,24 +70,49 @@ export default function InteractivePreview({
                                     aria-pressed={selected}
                                     onClick={() => onCandidate(option.id)}
                                     className={cn(
-                                        'cursor-pointer border border-[#102B46]/15 bg-[#F4F2EB] px-4 py-3 text-left transition-colors',
+                                        'cursor-pointer border px-4 py-3 text-left transition-colors',
+                                        dark
+                                            ? 'border-[#F4F2EB]/15 bg-[#122D49]/75'
+                                            : 'border-[#102B46]/15 bg-[#F4F2EB]',
                                         selected
-                                            ? 'border-l-4 border-l-[#C49214]'
-                                            : 'hover:bg-white',
+                                            ? 'border-l-4 border-l-[#E3B23C]'
+                                            : dark
+                                              ? 'hover:bg-[#17385A]'
+                                              : 'hover:bg-white',
                                     )}
                                 >
                                     <span className="flex items-baseline justify-between gap-3">
-                                        <span className="font-display text-xl text-[#102B46]">
+                                        <span
+                                            className={cn(
+                                                'font-display text-xl',
+                                                ink,
+                                            )}
+                                        >
                                             {option.name}
                                         </span>
-                                        <span className="text-sm font-semibold text-[#102B46]">
+                                        <span
+                                            className={cn(
+                                                'text-sm font-semibold',
+                                                ink,
+                                            )}
+                                        >
                                             {option.status}
                                         </span>
                                     </span>
-                                    <span className="mt-2 block text-sm leading-relaxed text-[#40566b]">
+                                    <span
+                                        className={cn(
+                                            'mt-2 block text-sm leading-relaxed',
+                                            muted,
+                                        )}
+                                    >
                                         {option.reason}
                                     </span>
-                                    <span className="mt-1 block text-sm leading-relaxed text-[#40566b]">
+                                    <span
+                                        className={cn(
+                                            'mt-1 block text-sm leading-relaxed',
+                                            muted,
+                                        )}
+                                    >
                                         Batasan: {option.limit}
                                     </span>
                                 </button>
@@ -91,13 +120,13 @@ export default function InteractivePreview({
                         })}
                     </div>
                 </fieldset>
-                <p className="mt-3 text-sm leading-relaxed text-[#40566b]">
-                    <span className="font-semibold text-[#102B46]">Budi</span>
+                <p className={cn('mt-3 text-sm leading-relaxed', muted)}>
+                    <span className={cn('font-semibold', ink)}>Budi</span>
                     <span className="font-mono text-xs"> · </span>
                     tidak layak. Ia berada di luar kota pada jendela ini.
                 </p>
                 {decided && (
-                    <p className="mt-3 text-sm text-[#40566b]">
+                    <p className={cn('mt-3 text-sm', muted)}>
                         Keputusan simulasi sudah tercatat. Ubah dari bagian
                         persetujuan bila ingin mencoba jalur lain.
                     </p>
@@ -108,9 +137,9 @@ export default function InteractivePreview({
 
     return (
         <div className="mt-6" aria-live="polite">
-            <p className="text-sm leading-relaxed text-[#40566b]">
+            <p className={cn('text-sm leading-relaxed', muted)}>
                 Usulan Smart Handover:{' '}
-                <strong className="text-[#102B46]">Jemput sekolah</strong>
+                <strong className={ink}>Jemput sekolah</strong>
                 <span className="font-mono text-xs"> 16.45 </span>
                 dari Raka kepada {recipient}. Makan malam
                 <span className="font-mono text-xs"> 18.15 </span>
@@ -133,20 +162,29 @@ export default function InteractivePreview({
                         type="button"
                         variant="outline"
                         size="lg"
-                        className="cursor-pointer rounded-full"
+                        className={cn(
+                            'cursor-pointer rounded-full',
+                            dark &&
+                                'border-[#F4F2EB]/30 bg-transparent text-[#F4F2EB] hover:bg-[#F4F2EB]/10',
+                        )}
                         onClick={onReject}
                     >
                         Tolak
                     </Button>
                 </div>
             ) : (
-                <div className="mt-5 border-l-4 border-[#102B46] pl-4">
-                    <p className="font-display text-2xl text-[#102B46]">
+                <div
+                    className={cn(
+                        'mt-5 border-l-4 pl-4',
+                        dark ? 'border-[#BDE8D5]' : 'border-[#102B46]',
+                    )}
+                >
+                    <p className={cn('font-display text-2xl', ink)}>
                         {decision === 'accepted'
                             ? `${recipient} menerima jemput sekolah.`
                             : `${recipient} menolak. Jemput sekolah tetap milik Raka.`}
                     </p>
-                    <p className="mt-2 text-sm leading-relaxed text-[#40566b]">
+                    <p className={cn('mt-2 text-sm leading-relaxed', muted)}>
                         {decision === 'accepted'
                             ? 'Jaringan tersambung kembali. Makan malam mengikuti waktu tiba yang baru. Ini hanya simulasi ilustratif.'
                             : 'Tidak ada pengalihan yang tercatat berhasil. Rumah masih menunggu keputusan lain.'}
@@ -154,7 +192,11 @@ export default function InteractivePreview({
                     <Button
                         type="button"
                         variant="ghost"
-                        className="mt-3 cursor-pointer px-0"
+                        className={cn(
+                            'mt-3 cursor-pointer px-0',
+                            dark &&
+                                'text-[#BDE8D5] hover:bg-transparent hover:text-[#F4F2EB]',
+                        )}
                         onClick={onReset}
                     >
                         Coba keputusan lain

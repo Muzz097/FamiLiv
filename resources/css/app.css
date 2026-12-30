@@ -134,9 +134,15 @@
     .story-sheet {
         position: relative;
         border-radius: 2px;
-        background-color: rgba(244, 242, 235, 0.94);
+        background-color: rgba(244, 242, 235, 0.92);
         color: #102b46;
-        box-shadow: 0 30px 70px -42px rgba(16, 43, 70, 0.72);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 30px 70px -42px rgba(16, 43, 70, 0.65);
+        transition:
+            background-color 500ms ease,
+            color 500ms ease,
+            border-color 500ms ease,
+            box-shadow 500ms ease;
     }
 
     .story-sheet::before {
@@ -147,6 +153,18 @@
         left: 0;
         width: 3px;
         background: #102b46;
+        transition: background-color 500ms ease;
+    }
+
+    .story-sheet-dark {
+        background-color: rgba(11, 28, 46, 0.88);
+        color: #f4f2eb;
+        border: 1px solid rgba(244, 242, 235, 0.14);
+        box-shadow: 0 30px 70px -36px rgba(3, 10, 18, 0.85);
+    }
+
+    .story-sheet-dark::before {
+        background: #bde8d5;
     }
 
     .story-grain {
