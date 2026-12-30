@@ -1,96 +1,23 @@
-import { PageHeader } from '@/components/page-header';
-import { Alert } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-import { EmptyState } from '@/components/ui/empty-state';
+import { HouseholdSnapshot } from '@/components/dashboard/HouseholdSnapshot';
+import { LivingHouseAtmosphere } from '@/components/dashboard/LivingHouseAtmosphere';
+import { NeedsAttention } from '@/components/dashboard/NeedsAttention';
+import { SomethingChangedCta } from '@/components/dashboard/SomethingChangedCta';
+import { TodaysFlow } from '@/components/dashboard/TodaysFlow';
+import type { DashboardProps } from '@/components/dashboard/types';
+import { MOTION_EASE } from '@/components/motion/MotionPresets';
+import { HouseholdSetupProgress } from '@/components/onboarding/HouseholdSetupProgress';
 import AuthenticatedLayout from '@/layouts/AuthenticatedLayout';
-import {
-    availabilityStatusLabels,
-    availabilityStatusTones,
-    priorityLabels,
-    priorityTones,
-    relationTypeLabels,
-    responsibilityStatusLabels,
-    responsibilityStatusTones,
-    roleLabel,
-} from '@/lib/domain';
-import { formatDateTime, formatRelative } from '@/lib/format';
-import { Head, Link } from '@inertiajs/react';
-import {
-    ArrowRight,
-    CalendarClock,
-    CircleAlert,
-    GitBranch,
-    ListChecks,
-    MailPlus,
-    UsersRound,
-} from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { firstName, resolveHouseholdClock } from '@/lib/dashboard';
+import { roleLabel } from '@/lib/domain';
+import { formatRelative } from '@/lib/format';
+import type { PageProps } from '@/types';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { ArrowRight, MailPlus } from 'lucide-react';
+import { motion } from 'motion/react';
+import { useEffect, useState } from 'react';
 
-interface DashboardProps {
-    household: { id: number; name: string; timezone: string };
-    households: Array<{ id: number; name: string }>;
-    membership: { id: number; role: string };
-    members: Array<{
-        id: number;
-        role: string;
-        user: { id?: number; name?: string | null };
-    }>;
-    summary: {
-        members: number;
-        responsibilities_total: number;
-        responsibilities_planned: number;
-        responsibilities_active: number;
-        responsibilities_completed: number;
-        responsibilities_cancelled: number;
-        dependencies_confirmed: number;
-        dependencies_unconfirmed: number;
-        availability_upcoming: number;
-        pending_invitations: number | null;
-    };
-    upcomingResponsibilities: Array<{
-        id: number;
-        title: string;
-        status: string;
-        priority: string;
-        due_at?: string | null;
-        scheduled_start_at?: string | null;
-        owner: { name?: string | null };
-        backup: { name?: string | null } | null;
-    }>;
-    upcomingAvailability: Array<{
-        id: number;
-        status: string;
-        starts_at?: string | null;
-        ends_at?: string | null;
-        reason_category?: string | null;
-        capacity_percentage?: number | null;
-        member: { name?: string | null };
-    }>;
-    unconfirmedDependencies: Array<{
-        id: number;
-        relation_type: string;
-        source: { id?: number; title?: string | null };
-        dependent: { id?: number; title?: string | null };
-    }>;
-    pendingInvitations: Array<{
-        id: number;
-        email: string;
-        role: string;
-        expires_at?: string | null;
-    }>;
-    can: {
-        update: boolean;
-        inviteMembers: boolean;
-        createResponsibilities: boolean;
-    };
+function setupDismissKey(householdId: number) {
+    return `familiv-setup-dismissed-${householdId}`;
 }
 
 export default function Dashboard({
@@ -98,586 +25,242 @@ export default function Dashboard({
     households,
     membership,
     members,
+    serverNow,
     summary,
-    upcomingResponsibilities,
-    upcomingAvailability,
-    unconfirmedDependencies,
+    snapshot,
+    setup,
+    todayResponsibilities,
+    attentionItems,
     pendingInvitations,
     can,
 }: DashboardProps) {
-    const prefersReducedMotion = useReducedMotion();
-    const reveal = prefersReducedMotion
-        ? {}
-        : {
-              initial: { opacity: 0, y: 10 },
-              animate: { opacity: 1, y: 0 },
-              transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] as const },
-          };
+    const page = usePage<PageProps>();
+    const userFirstName = firstName(page.props.auth.user?.name);
 
-    const withoutBackup = upcomingResponsibilities.filter(
-        (responsibility) => !responsibility.backup,
+    const clock = resolveHouseholdClock(
+        serverNow,
+        household.timezone,
+        household.timezone_fallback,
+    );
+
+    const allSetupComplete =
+        setup.invite_members &&
+        setup.add_responsibility &&
+        setup.set_availability &&
+        setup.establish_backup;
+
+    const [setupDismissed, setSetupDismissed] = useState<boolean>(() => {
+        if (typeof window === 'undefined') {
+            return false;
+        }
+        try {
+            return (
+                window.localStorage.getItem(setupDismissKey(household.id)) ===
+                'true'
+            );
+        } catch {
+            return false;
+        }
+    });
+
+    useEffect(() => {
+        try {
+            setSetupDismissed(
+                window.localStorage.getItem(setupDismissKey(household.id)) ===
+                    'true',
+            );
+        } catch {
+            setSetupDismissed(false);
+        }
+    }, [household.id]);
+
+    const handleDismissSetup = () => {
+        setSetupDismissed(true);
+        try {
+            window.localStorage.setItem(setupDismissKey(household.id), 'true');
+        } catch {
+            // Ignore storage errors.
+        }
+    };
+
+    const handleRestoreSetup = () => {
+        setSetupDismissed(false);
+        try {
+            window.localStorage.removeItem(setupDismissKey(household.id));
+        } catch {
+            // Ignore storage errors.
+        }
+    };
+
+    const upcomingOutsideToday = Math.max(
+        0,
+        snapshot.active_planned_total -
+            todayResponsibilities.filter(
+                (item) => item.status === 'planned' || item.status === 'active',
+            ).length,
     );
 
     return (
         <AuthenticatedLayout household={household}>
-            <Head title="Dashboard" />
+            <Head title={`${household.name} — Dashboard`} />
 
-            <PageHeader
-                eyebrow={`${roleLabel(membership.role)} view · ${household.timezone}`}
-                title={household.name}
-                description="A factual snapshot of responsibilities, availability, and confirmed dependencies in this household."
-                actions={
-                    can.createResponsibilities ? (
-                        <Button asChild>
-                            <Link
-                                href={route(
-                                    'households.responsibilities.create',
-                                    household.id,
-                                )}
-                            >
-                                <ListChecks aria-hidden="true" />
-                                New responsibility
-                            </Link>
-                        </Button>
-                    ) : undefined
-                }
-            />
+            <div className="space-y-6 lg:space-y-7">
+                {/* A & B: Household Atmosphere Header & Member Window Status System */}
+                <motion.div
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3, ease: MOTION_EASE }}
+                >
+                    <LivingHouseAtmosphere
+                        household={household}
+                        households={households}
+                        membershipRole={membership.role}
+                        userFirstName={userFirstName}
+                        members={members}
+                        clock={clock}
+                        can={can}
+                    />
+                </motion.div>
 
-            {households.length > 1 && (
-                <div className="mt-5 flex flex-wrap items-center gap-2">
-                    <span className="text-ink-muted text-xs font-semibold tracking-wide uppercase">
-                        Switch household
-                    </span>
-                    {households.map((item) => (
-                        <Link
-                            key={item.id}
-                            href={route('households.dashboard', item.id)}
-                            className={
-                                item.id === household.id
-                                    ? 'border-midnight bg-midnight text-paper rounded-full border px-3 py-1.5 text-xs font-semibold'
-                                    : 'border-line bg-surface text-ink-soft hover:bg-paper rounded-full border px-3 py-1.5 text-xs font-semibold'
-                            }
+                {/* Progressive Household Setup (only when incomplete) */}
+                {!allSetupComplete && !setupDismissed && (
+                    <motion.div
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{
+                            duration: 0.28,
+                            delay: 0.05,
+                            ease: MOTION_EASE,
+                        }}
+                    >
+                        <HouseholdSetupProgress
+                            onDismiss={handleDismissSetup}
+                            stepStates={{
+                                invite_members: {
+                                    done: setup.invite_members,
+                                    href: can.inviteMembers
+                                        ? route('households.show', household.id)
+                                        : undefined,
+                                },
+                                add_responsibility: {
+                                    done: setup.add_responsibility,
+                                    href: can.createResponsibilities
+                                        ? route(
+                                              'households.responsibilities.create',
+                                              household.id,
+                                          )
+                                        : undefined,
+                                },
+                                set_availability: {
+                                    done: setup.set_availability,
+                                    href: route(
+                                        'households.availability.create',
+                                        household.id,
+                                    ),
+                                },
+                                establish_backup: {
+                                    done: setup.establish_backup,
+                                    href: can.createResponsibilities
+                                        ? route(
+                                              'households.responsibilities.index',
+                                              household.id,
+                                          )
+                                        : undefined,
+                                },
+                            }}
+                        />
+                    </motion.div>
+                )}
+
+                {!allSetupComplete && setupDismissed && (
+                    <div className="flex justify-end">
+                        <button
+                            type="button"
+                            onClick={handleRestoreSetup}
+                            className="text-ink-muted hover:text-primary text-xs font-medium underline underline-offset-4 transition-colors"
                         >
-                            {item.name}
-                        </Link>
-                    ))}
-                </div>
-            )}
-
-            <motion.div
-                {...reveal}
-                className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
-            >
-                <Card className="p-5">
-                    <div className="flex items-center justify-between gap-3">
-                        <p className="text-ink-muted text-xs font-semibold tracking-wide uppercase">
-                            Members
-                        </p>
-                        <UsersRound
-                            className="text-primary size-4"
-                            aria-hidden="true"
-                        />
+                            Show setup guide
+                        </button>
                     </div>
-                    <p className="font-display text-ink mt-2 text-3xl font-semibold">
-                        {summary.members}
-                    </p>
-                    <p className="text-ink-soft mt-1 text-xs">
-                        Active household members
-                    </p>
-                </Card>
+                )}
 
-                <Card className="p-5">
-                    <div className="flex items-center justify-between gap-3">
-                        <p className="text-ink-muted text-xs font-semibold tracking-wide uppercase">
-                            Responsibilities
-                        </p>
-                        <ListChecks
-                            className="text-primary size-4"
-                            aria-hidden="true"
+                {/* C, D, E, F: Asymmetric Living Operational Workspace */}
+                <div className="grid gap-6 lg:grid-cols-[minmax(0,1.38fr)_minmax(0,0.62fr)] lg:items-start">
+                    {/* Primary operational stream: Today's Flow */}
+                    <div className="min-w-0 space-y-6">
+                        <TodaysFlow
+                            householdId={household.id}
+                            timezone={clock.timezone}
+                            items={todayResponsibilities}
+                            upcomingCount={upcomingOutsideToday}
+                            canCreate={can.createResponsibilities}
                         />
-                    </div>
-                    <p className="font-display text-ink mt-2 text-3xl font-semibold">
-                        {summary.responsibilities_total}
-                    </p>
-                    <p className="text-ink-soft mt-1 text-xs">
-                        {summary.responsibilities_active} active ·{' '}
-                        {summary.responsibilities_planned} planned ·{' '}
-                        {summary.responsibilities_completed} completed
-                    </p>
-                </Card>
 
-                <Card className="p-5">
-                    <div className="flex items-center justify-between gap-3">
-                        <p className="text-ink-muted text-xs font-semibold tracking-wide uppercase">
-                            Dependencies
-                        </p>
-                        <GitBranch
-                            className="text-primary size-4"
-                            aria-hidden="true"
-                        />
-                    </div>
-                    <p className="font-display text-ink mt-2 text-3xl font-semibold">
-                        {summary.dependencies_confirmed}
-                    </p>
-                    <p className="text-ink-soft mt-1 text-xs">
-                        Confirmed · {summary.dependencies_unconfirmed} awaiting
-                        confirmation
-                    </p>
-                </Card>
-
-                <Card className="p-5">
-                    <div className="flex items-center justify-between gap-3">
-                        <p className="text-ink-muted text-xs font-semibold tracking-wide uppercase">
-                            Availability
-                        </p>
-                        <CalendarClock
-                            className="text-primary size-4"
-                            aria-hidden="true"
-                        />
-                    </div>
-                    <p className="font-display text-ink mt-2 text-3xl font-semibold">
-                        {summary.availability_upcoming}
-                    </p>
-                    <p className="text-ink-soft mt-1 text-xs">
-                        Upcoming windows recorded
-                    </p>
-                </Card>
-            </motion.div>
-
-            <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)]">
-                <div className="space-y-6">
-                    <Card>
-                        <CardHeader className="flex-row items-start justify-between gap-4">
-                            <div>
-                                <CardTitle>Upcoming responsibilities</CardTitle>
-                                <CardDescription>
-                                    Planned and active responsibilities, ordered
-                                    by due date.
-                                </CardDescription>
-                            </div>
-                            <Button asChild variant="ghost" size="sm">
-                                <Link
-                                    href={route(
-                                        'households.responsibilities.index',
-                                        household.id,
-                                    )}
-                                >
-                                    View all
-                                    <ArrowRight aria-hidden="true" />
-                                </Link>
-                            </Button>
-                        </CardHeader>
-                        <CardContent>
-                            {upcomingResponsibilities.length === 0 ? (
-                                <EmptyState
-                                    icon={ListChecks}
-                                    title="No upcoming responsibilities"
-                                    description="Add responsibilities with owners and due dates so changes in availability have clear context."
-                                    action={
-                                        can.createResponsibilities ? (
-                                            <Button asChild size="sm">
-                                                <Link
-                                                    href={route(
-                                                        'households.responsibilities.create',
-                                                        household.id,
-                                                    )}
-                                                >
-                                                    Add responsibility
-                                                </Link>
-                                            </Button>
-                                        ) : undefined
-                                    }
-                                />
-                            ) : (
-                                <ul className="divide-line divide-y">
-                                    {upcomingResponsibilities.map(
-                                        (responsibility) => (
-                                            <li
-                                                key={responsibility.id}
-                                                className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
-                                            >
-                                                <div className="min-w-0">
-                                                    <Link
-                                                        href={route(
-                                                            'households.responsibilities.show',
-                                                            [
-                                                                household.id,
-                                                                responsibility.id,
-                                                            ],
-                                                        )}
-                                                        className="text-ink hover:text-primary font-semibold"
-                                                    >
-                                                        {responsibility.title}
-                                                    </Link>
-                                                    <p className="text-ink-soft mt-0.5 text-xs">
-                                                        Owner:{' '}
-                                                        {responsibility.owner
-                                                            .name ?? 'Unknown'}
-                                                        {responsibility.backup
-                                                            ? ` · Backup: ${responsibility.backup.name ?? 'Member'}`
-                                                            : ' · No backup assigned'}
-                                                    </p>
-                                                    {(responsibility.due_at ??
-                                                        responsibility.scheduled_start_at) && (
-                                                        <p className="text-ink-muted mt-0.5 font-mono text-[11px]">
-                                                            {responsibility.due_at
-                                                                ? `Due ${formatDateTime(
-                                                                      responsibility.due_at,
-                                                                      household.timezone,
-                                                                  )}`
-                                                                : `Starts ${formatDateTime(
-                                                                      responsibility.scheduled_start_at,
-                                                                      household.timezone,
-                                                                  )}`}
-                                                        </p>
-                                                    )}
-                                                </div>
-                                                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                                                    <Badge
-                                                        tone={
-                                                            responsibilityStatusTones[
-                                                                responsibility
-                                                                    .status
-                                                            ] ?? 'neutral'
-                                                        }
-                                                    >
-                                                        {responsibilityStatusLabels[
-                                                            responsibility
-                                                                .status
-                                                        ] ??
-                                                            responsibility.status}
-                                                    </Badge>
-                                                    <Badge
-                                                        tone={
-                                                            priorityTones[
-                                                                responsibility
-                                                                    .priority
-                                                            ] ?? 'neutral'
-                                                        }
-                                                    >
-                                                        {priorityLabels[
-                                                            responsibility
-                                                                .priority
-                                                        ] ??
-                                                            responsibility.priority}
-                                                    </Badge>
-                                                </div>
-                                            </li>
-                                        ),
-                                    )}
-                                </ul>
-                            )}
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader className="flex-row items-start justify-between gap-4">
-                            <div>
-                                <CardTitle>Availability windows</CardTitle>
-                                <CardDescription>
-                                    Upcoming availability recorded by members.
-                                    Missing availability is treated as unknown.
-                                </CardDescription>
-                            </div>
-                            <Button asChild variant="ghost" size="sm">
-                                <Link
-                                    href={route(
-                                        'households.availability.index',
-                                        household.id,
-                                    )}
-                                >
-                                    View all
-                                    <ArrowRight aria-hidden="true" />
-                                </Link>
-                            </Button>
-                        </CardHeader>
-                        <CardContent>
-                            {upcomingAvailability.length === 0 ? (
-                                <EmptyState
-                                    icon={CalendarClock}
-                                    title="No upcoming availability recorded"
-                                    description="Record availability windows so the household knows who is available, limited, or unavailable."
-                                    action={
-                                        <Button
-                                            asChild
-                                            size="sm"
-                                            variant="outline"
+                        {can.inviteMembers && pendingInvitations.length > 0 && (
+                            <section
+                                aria-labelledby="pending-invitations-heading"
+                                className="border-line bg-surface rounded-3xl border p-5 sm:p-6"
+                            >
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2">
+                                        <MailPlus
+                                            className="text-primary size-4"
+                                            aria-hidden="true"
+                                        />
+                                        <h2
+                                            id="pending-invitations-heading"
+                                            className="font-display text-ink text-lg font-semibold"
                                         >
-                                            <Link
-                                                href={route(
-                                                    'households.availability.create',
-                                                    household.id,
-                                                )}
-                                            >
-                                                Record availability
-                                            </Link>
-                                        </Button>
-                                    }
-                                />
-                            ) : (
-                                <ul className="divide-line divide-y">
-                                    {upcomingAvailability.map((window) => (
+                                            Pending invitations
+                                        </h2>
+                                    </div>
+                                    <Link
+                                        href={route(
+                                            'households.show',
+                                            household.id,
+                                        )}
+                                        className="text-primary hover:text-primary-strong inline-flex items-center gap-1 text-xs font-semibold"
+                                    >
+                                        Manage
+                                        <ArrowRight
+                                            className="size-3.5"
+                                            aria-hidden="true"
+                                        />
+                                    </Link>
+                                </div>
+                                <ul className="divide-line mt-3 divide-y text-xs">
+                                    {pendingInvitations.map((invitation) => (
                                         <li
-                                            key={window.id}
-                                            className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                                            key={invitation.id}
+                                            className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
                                         >
-                                            <div>
-                                                <p className="text-ink text-sm font-semibold">
-                                                    {window.member.name ??
-                                                        'Member'}
-                                                </p>
-                                                <p className="text-ink-muted mt-0.5 font-mono text-[11px]">
-                                                    {formatDateTime(
-                                                        window.starts_at,
-                                                        household.timezone,
-                                                    )}{' '}
-                                                    –{' '}
-                                                    {formatDateTime(
-                                                        window.ends_at,
-                                                        household.timezone,
-                                                    )}
-                                                </p>
-                                                {window.reason_category && (
-                                                    <p className="text-ink-soft mt-0.5 text-xs">
-                                                        Context:{' '}
-                                                        {window.reason_category.replace(
-                                                            /_/g,
-                                                            ' ',
-                                                        )}
-                                                    </p>
+                                            <span className="text-ink font-medium">
+                                                {invitation.email}
+                                            </span>
+                                            <span className="text-ink-muted">
+                                                {roleLabel(invitation.role)} ·
+                                                expires{' '}
+                                                {formatRelative(
+                                                    invitation.expires_at,
                                                 )}
-                                            </div>
-                                            <Badge
-                                                tone={
-                                                    availabilityStatusTones[
-                                                        window.status
-                                                    ] ?? 'neutral'
-                                                }
-                                            >
-                                                {availabilityStatusLabels[
-                                                    window.status
-                                                ] ?? window.status}
-                                                {window.status === 'limited' &&
-                                                window.capacity_percentage !==
-                                                    null
-                                                    ? ` (${window.capacity_percentage}%)`
-                                                    : ''}
-                                            </Badge>
+                                            </span>
                                         </li>
                                     ))}
                                 </ul>
-                            )}
-                        </CardContent>
-                    </Card>
-                </div>
+                            </section>
+                        )}
+                    </div>
 
-                <div className="space-y-6">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-lg">
-                                Needs attention
-                            </CardTitle>
-                            <CardDescription>
-                                Clear follow-ups, not scores or judgments.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            {unconfirmedDependencies.length === 0 &&
-                            withoutBackup.length === 0 ? (
-                                <p className="text-success flex items-center gap-2 text-sm">
-                                    <CircleAlert
-                                        className="size-4"
-                                        aria-hidden="true"
-                                    />
-                                    No pending confirmations or missing backups
-                                    in the current list.
-                                </p>
-                            ) : (
-                                <>
-                                    {unconfirmedDependencies.length > 0 && (
-                                        <div>
-                                            <p className="text-ink-muted text-xs font-semibold tracking-wide uppercase">
-                                                Dependencies awaiting
-                                                confirmation
-                                            </p>
-                                            <ul className="mt-2 space-y-2">
-                                                {unconfirmedDependencies.map(
-                                                    (dependency) => (
-                                                        <li
-                                                            key={dependency.id}
-                                                            className="border-warning/35 bg-warning-soft/60 rounded-lg border p-3 text-xs"
-                                                        >
-                                                            <Link
-                                                                href={route(
-                                                                    'households.dependencies.show',
-                                                                    [
-                                                                        household.id,
-                                                                        dependency.id,
-                                                                    ],
-                                                                )}
-                                                                className="text-ink hover:text-primary font-semibold"
-                                                            >
-                                                                {
-                                                                    dependency
-                                                                        .source
-                                                                        .title
-                                                                }{' '}
-                                                                →{' '}
-                                                                {
-                                                                    dependency
-                                                                        .dependent
-                                                                        .title
-                                                                }
-                                                            </Link>
-                                                            <p className="text-ink-soft mt-1">
-                                                                {relationTypeLabels[
-                                                                    dependency
-                                                                        .relation_type
-                                                                ] ??
-                                                                    dependency.relation_type}{' '}
-                                                                · Review and
-                                                                confirm
-                                                            </p>
-                                                        </li>
-                                                    ),
-                                                )}
-                                            </ul>
-                                        </div>
-                                    )}
-
-                                    {withoutBackup.length > 0 && (
-                                        <div>
-                                            <p className="text-ink-muted text-xs font-semibold tracking-wide uppercase">
-                                                No confirmed backup
-                                            </p>
-                                            <ul className="mt-2 space-y-2">
-                                                {withoutBackup.map(
-                                                    (responsibility) => (
-                                                        <li
-                                                            key={
-                                                                responsibility.id
-                                                            }
-                                                            className="border-line bg-paper/60 rounded-lg border p-3 text-xs"
-                                                        >
-                                                            <Link
-                                                                href={route(
-                                                                    'households.responsibilities.show',
-                                                                    [
-                                                                        household.id,
-                                                                        responsibility.id,
-                                                                    ],
-                                                                )}
-                                                                className="text-ink hover:text-primary font-semibold"
-                                                            >
-                                                                {
-                                                                    responsibility.title
-                                                                }
-                                                            </Link>
-                                                            <p className="text-ink-soft mt-1">
-                                                                Owner:{' '}
-                                                                {responsibility
-                                                                    .owner
-                                                                    .name ??
-                                                                    'Unknown'}{' '}
-                                                                · Add a backup
-                                                                when someone is
-                                                                able to help.
-                                                            </p>
-                                                        </li>
-                                                    ),
-                                                )}
-                                            </ul>
-                                        </div>
-                                    )}
-                                </>
-                            )}
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-lg">
-                                Household members
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-3">
-                            {members.map((member) => (
-                                <div
-                                    key={member.id}
-                                    className="flex items-center justify-between gap-2 text-sm"
-                                >
-                                    <span className="text-ink truncate font-medium">
-                                        {member.user.name ?? 'Member'}
-                                    </span>
-                                    <Badge tone="neutral">
-                                        {roleLabel(member.role)}
-                                    </Badge>
-                                </div>
-                            ))}
-                            <Button
-                                asChild
-                                variant="outline"
-                                size="sm"
-                                className="w-full"
-                            >
-                                <Link
-                                    href={route(
-                                        'households.show',
-                                        household.id,
-                                    )}
-                                >
-                                    Manage members
-                                </Link>
-                            </Button>
-                        </CardContent>
-                    </Card>
-
-                    {can.inviteMembers && pendingInvitations.length > 0 && (
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="text-lg">
-                                    Pending invitations
-                                </CardTitle>
-                                <CardDescription>
-                                    Only visible to household owners.
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-3">
-                                {pendingInvitations.map((invitation) => (
-                                    <div
-                                        key={invitation.id}
-                                        className="border-line bg-paper/50 rounded-lg border p-3 text-xs"
-                                    >
-                                        <p className="text-ink truncate font-semibold">
-                                            {invitation.email}
-                                        </p>
-                                        <p className="text-ink-soft mt-0.5">
-                                            {roleLabel(invitation.role)} ·
-                                            expires{' '}
-                                            {formatRelative(
-                                                invitation.expires_at,
-                                            )}
-                                        </p>
-                                    </div>
-                                ))}
-                                <p className="text-ink-muted flex items-start gap-2 text-xs">
-                                    <MailPlus
-                                        className="mt-0.5 size-3.5 shrink-0"
-                                        aria-hidden="true"
-                                    />
-                                    Invitation links are sent by email and
-                                    stored hashed.
-                                </p>
-                            </CardContent>
-                        </Card>
-                    )}
-
-                    {!can.update && (
-                        <Alert tone="info">
-                            Household details and invitations can only be
-                            changed by the household owner.
-                        </Alert>
-                    )}
+                    {/* Right rail: Awareness, Snapshot, and Signature Continuity CTA */}
+                    <div className="min-w-0 space-y-6">
+                        <NeedsAttention items={attentionItems} />
+                        <HouseholdSnapshot
+                            householdId={household.id}
+                            snapshot={snapshot}
+                            summary={summary}
+                        />
+                        <SomethingChangedCta householdId={household.id} />
+                    </div>
                 </div>
             </div>
         </AuthenticatedLayout>
