@@ -14,6 +14,7 @@ import {
     ArrowRight,
     CheckCircle2,
     GitBranch,
+    Network,
     Plus,
     Trash2,
 } from 'lucide-react';
@@ -99,19 +100,32 @@ export default function DependencyIndex({
                 title="How responsibilities connect"
                 description="Only relationships your family explicitly records and confirms are kept. FamiLiv does not invent dependencies on its own."
                 actions={
-                    can.create ? (
-                        <Button asChild>
+                    <div className="flex flex-wrap gap-2">
+                        <Button asChild variant="outline">
                             <Link
                                 href={route(
-                                    'households.dependencies.create',
+                                    'households.ripple-map',
                                     household.id,
                                 )}
                             >
-                                <Plus aria-hidden="true" />
-                                Add dependency
+                                <Network aria-hidden="true" />
+                                Open Ripple Map
                             </Link>
                         </Button>
-                    ) : undefined
+                        {can.create && (
+                            <Button asChild>
+                                <Link
+                                    href={route(
+                                        'households.dependencies.create',
+                                        household.id,
+                                    )}
+                                >
+                                    <Plus aria-hidden="true" />
+                                    Add dependency
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
                 }
             />
 

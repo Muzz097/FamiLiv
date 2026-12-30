@@ -215,4 +215,32 @@
             mix-blend-mode: overlay;
         }
     }
+
+    /* React Flow FamiLiv theme harmonization */
+    .react-flow__controls {
+        border: 1px solid var(--color-line);
+        border-radius: 0.75rem;
+        overflow: hidden;
+        box-shadow: var(--shadow-panel);
+    }
+
+    .react-flow__controls-button {
+        background-color: var(--color-surface);
+        color: var(--color-ink);
+        border-bottom-color: var(--color-line);
+    }
+
+    .react-flow__controls-button:hover {
+        background-color: var(--color-canvas);
+    }
+
+    .react-flow__controls-button svg {
+        fill: currentColor;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .react-flow__edge.animated path {
+            animation: none !important;
+        }
+    }
 }

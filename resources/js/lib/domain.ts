@@ -79,6 +79,31 @@ export const effortLabels: Record<string, string> = {
     high: 'High',
 };
 
+export const handoverStatusLabels: Record<string, string> = {
+    pending: 'Pending consent',
+    accepted: 'Accepted',
+    rejected: 'Declined',
+    cancelled: 'Cancelled',
+    expired: 'Expired',
+};
+
+export const handoverStatusTones: Record<string, BadgeTone> = {
+    pending: 'warning',
+    accepted: 'success',
+    rejected: 'danger',
+    cancelled: 'neutral',
+    expired: 'neutral',
+};
+
+export const continuityEventLabels: Record<string, string> = {
+    handover_proposed: 'Handover proposed',
+    handover_accepted: 'Handover accepted',
+    handover_rejected: 'Handover declined',
+    handover_cancelled: 'Handover cancelled',
+    handover_expired: 'Handover expired',
+    responsibility_owner_changed: 'Ownership transferred',
+};
+
 export function labelFor(
     labels: Record<string, string>,
     value?: string | null,

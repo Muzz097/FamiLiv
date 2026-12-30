@@ -68,6 +68,16 @@ class Responsibility extends Model
         return $this->hasMany(ResponsibilityDependency::class, 'dependent_responsibility_id');
     }
 
+    public function handovers(): HasMany
+    {
+        return $this->hasMany(Handover::class);
+    }
+
+    public function continuityEvents(): HasMany
+    {
+        return $this->hasMany(ContinuityEvent::class)->orderByDesc('occurred_at')->orderByDesc('id');
+    }
+
     public function dependentResponsibilities()
     {
         return $this->hasManyThrough(

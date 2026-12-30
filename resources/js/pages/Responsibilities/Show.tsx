@@ -11,7 +11,10 @@ import {
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import AuthenticatedLayout from '@/layouts/AuthenticatedLayout';
 import {
+    continuityEventLabels,
     effortLabels,
+    handoverStatusLabels,
+    handoverStatusTones,
     labelFor,
     priorityLabels,
     priorityTones,
@@ -26,7 +29,11 @@ import {
     ArrowLeft,
     CalendarClock,
     GitBranch,
+    Handshake,
+    History,
+    Network,
     Pencil,
+    Sparkles,
     Trash2,
     UserRound,
 } from 'lucide-react';
@@ -65,7 +72,22 @@ export default function ResponsibilityShow({
         updated_at?: string | null;
         outgoingDependencies: DependencyLink[];
         incomingDependencies: DependencyLink[];
-        can: { update: boolean; delete: boolean };
+        handovers?: Array<{
+            id: number;
+            status: string;
+            from_name: string;
+            to_name: string;
+            proposed_at?: string | null;
+            decided_at?: string | null;
+        }>;
+        continuityEvents?: Array<{
+            id: number;
+            event_type: string;
+            actor_name?: string | null;
+            occurred_at?: string | null;
+            metadata?: Record<string, unknown> | null;
+        }>;
+        can: { update: boolean; delete: boolean; proposeHandover?: boolean };
     };
 }) {
     const [confirmDelete, setConfirmDelete] = useState(false);
@@ -438,7 +460,7 @@ export default function ResponsibilityShow({
                                 </div>
                             </div>
                         )}
-                        <div className="mt-5">
+                        <div className="mt-5 flex flex-wrap gap-2">
                             <Button asChild variant="outline" size="sm">
                                 <Link
                                     href={route(
@@ -449,6 +471,158 @@ export default function ResponsibilityShow({
                                     Add dependency
                                 </Link>
                             </Button>
+                            <Button asChild variant="outline" size="sm">
+                                <Link
+                                    href={`${route('households.ripple-map', household.id)}?focus=${responsibility.id}`}
+                                >
+                                    <Network aria-hidden="true" />
+                                    Open in Ripple Map
+                                </Link>
+                            </Button>
+                            {(responsibility.status === 'planned' ||
+                                responsibility.status === 'active') && (
+                                <Button asChild size="sm">
+                                    <Link
+                                        href={`${route('households.plan-b', household.id)}?responsibility=${responsibility.id}`}
+                                    >
+                                        <Sparkles aria-hidden="true" />
+                                        Simulate Plan B
+                                    </Link>
+                                </Button>
+                            )}
+                        </div>
+                    </CardContent>
+                </Card>
+
+                {/* Handovers & Auditable Continuity History */}
+                <Card className="lg:col-span-2">
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-lg">
+                            <History
+                                className="text-primary size-4"
+                                aria-hidden="true"
+                            />
+                            Handovers &amp; continuity history
+                        </CardTitle>
+                        <CardDescription>
+                            Transfers only happen after explicit recipient
+                            consent. Past proposals and decisions remain
+                            auditable here.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="grid gap-6 md:grid-cols-2">
+                        <div>
+                            <h3 className="text-ink-muted text-xs font-semibold tracking-wide uppercase">
+                                Handover proposals
+                            </h3>
+                            {(responsibility.handovers ?? []).length === 0 ? (
+                                <p className="text-ink-soft mt-2 text-sm">
+                                    No handovers proposed for this
+                                    responsibility yet.
+                                </p>
+                            ) : (
+                                <ul className="mt-2 space-y-2">
+                                    {(responsibility.handovers ?? []).map(
+                                        (h) => (
+                                            <li
+                                                key={h.id}
+                                                className="border-line bg-paper/50 flex items-center justify-between gap-2 rounded-lg border p-3 text-sm"
+                                            >
+                                                <div className="min-w-0">
+                                                    <Link
+                                                        href={route(
+                                                            'households.handovers.show',
+                                                            [
+                                                                household.id,
+                                                                h.id,
+                                                            ],
+                                                        )}
+                                                        className="text-ink hover:text-primary font-semibold"
+                                                    >
+                                                        {h.from_name} →{' '}
+                                                        {h.to_name}
+                                                    </Link>
+                                                    <p className="text-ink-muted mt-0.5 font-mono text-[11px]">
+                                                        {formatDateTime(
+                                                            h.proposed_at,
+                                                            household.timezone,
+                                                        )}
+                                                    </p>
+                                                </div>
+                                                <Badge
+                                                    tone={
+                                                        handoverStatusTones[
+                                                            h.status
+                                                        ] ?? 'neutral'
+                                                    }
+                                                >
+                                                    {handoverStatusLabels[
+                                                        h.status
+                                                    ] ?? h.status}
+                                                </Badge>
+                                            </li>
+                                        ),
+                                    )}
+                                </ul>
+                            )}
+                            {responsibility.can.proposeHandover && (
+                                <Button
+                                    asChild
+                                    variant="outline"
+                                    size="sm"
+                                    className="mt-3"
+                                >
+                                    <Link
+                                        href={route(
+                                            'households.handovers.index',
+                                            household.id,
+                                        )}
+                                    >
+                                        <Handshake aria-hidden="true" />
+                                        Manage handovers
+                                    </Link>
+                                </Button>
+                            )}
+                        </div>
+
+                        <div>
+                            <h3 className="text-ink-muted text-xs font-semibold tracking-wide uppercase">
+                                Continuity timeline
+                            </h3>
+                            {(responsibility.continuityEvents ?? []).length ===
+                            0 ? (
+                                <p className="text-ink-soft mt-2 text-sm">
+                                    No continuity events recorded yet.
+                                </p>
+                            ) : (
+                                <ol className="border-line relative mt-2 space-y-3 border-l pl-4">
+                                    {(
+                                        responsibility.continuityEvents ?? []
+                                    ).map((event) => (
+                                        <li
+                                            key={event.id}
+                                            className="relative text-xs"
+                                        >
+                                            <span
+                                                aria-hidden="true"
+                                                className="bg-primary ring-surface absolute top-1.5 -left-[21px] size-2 rounded-full ring-4"
+                                            />
+                                            <p className="text-ink font-semibold">
+                                                {continuityEventLabels[
+                                                    event.event_type
+                                                ] ?? event.event_type}
+                                            </p>
+                                            <p className="text-ink-muted font-mono text-[10px]">
+                                                {event.actor_name ?? 'System'} ·{' '}
+                                                {formatDateTime(
+                                                    event.occurred_at,
+                                                    household.timezone,
+                                                )}
+                                            </p>
+                                        </li>
+                                    ))}
+                                </ol>
+                            )}
                         </div>
                     </CardContent>
                 </Card>

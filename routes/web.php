@@ -2,10 +2,13 @@
 
 use App\Http\Controllers\AvailabilityController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HandoverController;
 use App\Http\Controllers\HouseholdController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\OnboardingController;
+use App\Http\Controllers\PlanBController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RataController;
 use App\Http\Controllers\ResponsibilityController;
 use App\Http\Controllers\ResponsibilityDependencyController;
 use App\Http\Controllers\RippleMapController;
@@ -59,6 +62,28 @@ Route::middleware('auth')->group(function () {
         // Ripple Map route
         Route::get('/ripple-map', [RippleMapController::class, 'show'])
             ->name('households.ripple-map');
+
+        // Plan B Simulator route
+        Route::get('/plan-b', [PlanBController::class, 'show'])
+            ->name('households.plan-b');
+
+        // Smart Handover routes
+        Route::get('/handovers', [HandoverController::class, 'index'])
+            ->name('households.handovers.index');
+        Route::post('/handovers', [HandoverController::class, 'store'])
+            ->name('households.handovers.store');
+        Route::get('/handovers/{handover}', [HandoverController::class, 'show'])
+            ->name('households.handovers.show');
+        Route::post('/handovers/{handover}/accept', [HandoverController::class, 'accept'])
+            ->name('households.handovers.accept');
+        Route::post('/handovers/{handover}/reject', [HandoverController::class, 'reject'])
+            ->name('households.handovers.reject');
+        Route::post('/handovers/{handover}/cancel', [HandoverController::class, 'cancel'])
+            ->name('households.handovers.cancel');
+
+        // RATA Engine MVP route
+        Route::get('/rata', [RataController::class, 'show'])
+            ->name('households.rata');
     });
 
     // Invitation acceptance / rejection (authenticated recipient)

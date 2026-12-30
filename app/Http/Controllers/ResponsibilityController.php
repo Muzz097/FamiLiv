@@ -6,6 +6,8 @@ use App\Actions\Responsibility\CreateResponsibilityAction;
 use App\Actions\Responsibility\UpdateResponsibilityAction;
 use App\Http\Requests\StoreResponsibilityRequest;
 use App\Http\Requests\UpdateResponsibilityRequest;
+use App\Models\ContinuityEvent;
+use App\Models\Handover;
 use App\Models\Household;
 use App\Models\Responsibility;
 use Inertia\Inertia;
@@ -99,12 +101,21 @@ class ResponsibilityController extends Controller
             'createdBy:id,name',
             'outgoingDependencies.dependentResponsibility:id,title',
             'incomingDependencies.sourceResponsibility:id,title',
+            'handovers' => fn ($q) => $q->with(['fromMembership.user:id,name', 'toMembership.user:id,name'])
+                ->orderByDesc('proposed_at')
+                ->limit(10),
+            'continuityEvents' => fn ($q) => $q->with('actor:id,name')
+                ->orderByDesc('occurred_at')
+                ->limit(12),
         ]);
 
         $user = auth()->user();
+        $canProposeHandover = in_array($responsibility->status, ['planned', 'active'], true)
+            && $user->can('create', [Handover::class, $household, $responsibility]);
 
         return Inertia::render('Responsibilities/Show', [
             'household' => $this->householdSummary($household),
+            'activeMembers' => $this->members($household),
             'responsibility' => [
                 'id' => $responsibility->id,
                 'title' => $responsibility->title,
@@ -141,9 +152,25 @@ class ResponsibilityController extends Controller
                         'title' => $dependency->sourceResponsibility?->title,
                     ],
                 ])->values(),
+                'handovers' => $responsibility->handovers->map(fn (Handover $handover) => [
+                    'id' => $handover->id,
+                    'status' => ($handover->isPending() && $handover->isExpired()) ? Handover::STATUS_EXPIRED : $handover->status,
+                    'from_name' => $handover->fromMembership?->user?->name ?? 'Member',
+                    'to_name' => $handover->toMembership?->user?->name ?? 'Member',
+                    'proposed_at' => $handover->proposed_at?->toIso8601String(),
+                    'decided_at' => $handover->decided_at?->toIso8601String(),
+                ])->values(),
+                'continuityEvents' => $responsibility->continuityEvents->map(fn (ContinuityEvent $event) => [
+                    'id' => $event->id,
+                    'event_type' => $event->event_type,
+                    'actor_name' => $event->actor?->name,
+                    'occurred_at' => $event->occurred_at?->toIso8601String(),
+                    'metadata' => $event->metadata,
+                ])->values(),
                 'can' => [
                     'update' => $user->can('update', $responsibility),
                     'delete' => $user->can('delete', $responsibility),
+                    'proposeHandover' => $canProposeHandover,
                 ],
             ],
         ]);

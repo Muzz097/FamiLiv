@@ -11,7 +11,9 @@ import {
     ArrowRight,
     CalendarClock,
     GitBranch,
-    ListChecks,
+    Handshake,
+    Network,
+    Scale,
     Sparkles,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -74,40 +76,40 @@ export function SomethingChangedCta({ householdId }: { householdId: number }) {
                                 Continuity options
                             </DialogTitle>
                             <DialogDescription>
-                                When a schedule changes, here is what you can do
-                                right now using your household&apos;s real
-                                records — and which automation flows are planned
-                                next.
+                                When a schedule changes, trace the impact,
+                                compare recovery alternatives, and propose a
+                                consent-based handover — without automatic
+                                reassignment.
                             </DialogDescription>
                         </DialogHeader>
 
                         <div className="space-y-4">
                             <div>
                                 <p className="text-ink-muted font-mono text-[11px] font-medium tracking-[0.14em] uppercase">
-                                    Available now
+                                    Household Continuity Engine
                                 </p>
                                 <div className="mt-2.5 space-y-2">
                                     <Link
                                         href={route(
-                                            'households.availability.create',
+                                            'households.ripple-map',
                                             householdId,
                                         )}
                                         onClick={() => setOpen(false)}
                                         className="border-line bg-canvas/60 hover:border-line-strong flex items-center justify-between gap-3 rounded-xl border p-3.5 transition-colors"
                                     >
                                         <span className="flex items-start gap-3">
-                                            <CalendarClock
+                                            <Network
                                                 className="text-primary mt-0.5 size-4 shrink-0"
                                                 aria-hidden="true"
                                             />
                                             <span>
                                                 <span className="text-ink block text-sm font-semibold">
-                                                    Update availability
+                                                    Open Ripple Map
                                                 </span>
                                                 <span className="text-ink-soft mt-0.5 block text-xs">
-                                                    Mark limited or unavailable
-                                                    time so every window stays
-                                                    accurate.
+                                                    Trace direct and cascading
+                                                    impact across confirmed
+                                                    dependencies.
                                                 </span>
                                             </span>
                                         </span>
@@ -119,25 +121,25 @@ export function SomethingChangedCta({ householdId }: { householdId: number }) {
 
                                     <Link
                                         href={route(
-                                            'households.responsibilities.index',
+                                            'households.plan-b',
                                             householdId,
                                         )}
                                         onClick={() => setOpen(false)}
                                         className="border-line bg-canvas/60 hover:border-line-strong flex items-center justify-between gap-3 rounded-xl border p-3.5 transition-colors"
                                     >
                                         <span className="flex items-start gap-3">
-                                            <ListChecks
+                                            <Sparkles
                                                 className="text-primary mt-0.5 size-4 shrink-0"
                                                 aria-hidden="true"
                                             />
                                             <span>
                                                 <span className="text-ink block text-sm font-semibold">
-                                                    Review owners &amp; backups
+                                                    Simulate Plan B
                                                 </span>
                                                 <span className="text-ink-soft mt-0.5 block text-xs">
-                                                    Check active
-                                                    responsibilities and assign
-                                                    backups where needed.
+                                                    Compare explainable recovery
+                                                    options based on real
+                                                    availability and load.
                                                 </span>
                                             </span>
                                         </span>
@@ -146,6 +148,68 @@ export function SomethingChangedCta({ householdId }: { householdId: number }) {
                                             aria-hidden="true"
                                         />
                                     </Link>
+
+                                    <Link
+                                        href={route(
+                                            'households.handovers.index',
+                                            householdId,
+                                        )}
+                                        onClick={() => setOpen(false)}
+                                        className="border-line bg-canvas/60 hover:border-line-strong flex items-center justify-between gap-3 rounded-xl border p-3.5 transition-colors"
+                                    >
+                                        <span className="flex items-start gap-3">
+                                            <Handshake
+                                                className="text-primary mt-0.5 size-4 shrink-0"
+                                                aria-hidden="true"
+                                            />
+                                            <span>
+                                                <span className="text-ink block text-sm font-semibold">
+                                                    Smart Handovers
+                                                </span>
+                                                <span className="text-ink-soft mt-0.5 block text-xs">
+                                                    Propose or respond to
+                                                    consent-based responsibility
+                                                    transfers.
+                                                </span>
+                                            </span>
+                                        </span>
+                                        <ArrowRight
+                                            className="text-ink-muted size-4 shrink-0"
+                                            aria-hidden="true"
+                                        />
+                                    </Link>
+
+                                    <div className="grid gap-2 sm:grid-cols-2">
+                                        <Link
+                                            href={route(
+                                                'households.availability.create',
+                                                householdId,
+                                            )}
+                                            onClick={() => setOpen(false)}
+                                            className="border-line bg-canvas/60 hover:border-line-strong flex items-center gap-2.5 rounded-xl border p-3 text-xs font-semibold transition-colors"
+                                        >
+                                            <CalendarClock
+                                                className="text-primary size-4 shrink-0"
+                                                aria-hidden="true"
+                                            />
+                                            Update availability
+                                        </Link>
+
+                                        <Link
+                                            href={route(
+                                                'households.rata',
+                                                householdId,
+                                            )}
+                                            onClick={() => setOpen(false)}
+                                            className="border-line bg-canvas/60 hover:border-line-strong flex items-center gap-2.5 rounded-xl border p-3 text-xs font-semibold transition-colors"
+                                        >
+                                            <Scale
+                                                className="text-primary size-4 shrink-0"
+                                                aria-hidden="true"
+                                            />
+                                            RATA insights
+                                        </Link>
+                                    </div>
 
                                     <Link
                                         href={route(
@@ -153,47 +217,15 @@ export function SomethingChangedCta({ householdId }: { householdId: number }) {
                                             householdId,
                                         )}
                                         onClick={() => setOpen(false)}
-                                        className="border-line bg-canvas/60 hover:border-line-strong flex items-center justify-between gap-3 rounded-xl border p-3.5 transition-colors"
+                                        className="text-primary hover:text-primary-strong inline-flex items-center gap-1.5 pt-1 text-xs font-semibold"
                                     >
-                                        <span className="flex items-start gap-3">
-                                            <GitBranch
-                                                className="text-primary mt-0.5 size-4 shrink-0"
-                                                aria-hidden="true"
-                                            />
-                                            <span>
-                                                <span className="text-ink block text-sm font-semibold">
-                                                    Confirm dependency links
-                                                </span>
-                                                <span className="text-ink-soft mt-0.5 block text-xs">
-                                                    Verify which
-                                                    responsibilities depend on
-                                                    each other.
-                                                </span>
-                                            </span>
-                                        </span>
-                                        <ArrowRight
-                                            className="text-ink-muted size-4 shrink-0"
+                                        <GitBranch
+                                            className="size-3.5"
                                             aria-hidden="true"
                                         />
+                                        Manage dependency links
                                     </Link>
                                 </div>
-                            </div>
-
-                            <div className="border-line bg-paper/70 dark:bg-canvas/50 rounded-xl border border-dashed p-3.5">
-                                <p className="text-ink-muted flex items-center gap-1.5 font-mono text-[11px] font-medium tracking-[0.14em] uppercase">
-                                    <Sparkles
-                                        className="size-3.5"
-                                        aria-hidden="true"
-                                    />
-                                    Planned next (not yet active)
-                                </p>
-                                <p className="text-ink-soft mt-1.5 text-xs leading-relaxed">
-                                    Interactive Ripple Map visualization, Plan B
-                                    recovery simulation, and consent-based Smart
-                                    Handover proposals will appear here in
-                                    upcoming phases. No automatic reassignment
-                                    occurs.
-                                </p>
                             </div>
                         </div>
                     </DialogContent>

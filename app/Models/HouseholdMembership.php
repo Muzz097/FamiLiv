@@ -51,6 +51,16 @@ class HouseholdMembership extends Model
         return $this->hasMany(Availability::class, 'membership_id');
     }
 
+    public function handoversFrom(): HasMany
+    {
+        return $this->hasMany(Handover::class, 'from_membership_id');
+    }
+
+    public function handoversTo(): HasMany
+    {
+        return $this->hasMany(Handover::class, 'to_membership_id');
+    }
+
     // Helpers
     public function isOwner(): bool
     {

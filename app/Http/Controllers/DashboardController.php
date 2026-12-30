@@ -272,6 +272,39 @@ class DashboardController extends Controller
 
         $attentionItems = collect();
 
+        // Pending handovers awaiting THIS member's explicit consent appear first.
+        $pendingHandoversForMe = $household->handovers()
+            ->pending()
+            ->where('to_membership_id', $membership->id)
+            ->where(function ($q) use ($nowUtc) {
+                $q->whereNull('expires_at')->orWhere('expires_at', '>', $nowUtc);
+            })
+            ->with(['responsibility:id,title', 'fromMembership.user:id,name'])
+            ->orderByDesc('proposed_at')
+            ->limit(4)
+            ->get();
+
+        $pendingHandoversTotal = $household->handovers()
+            ->pending()
+            ->where(function ($q) use ($nowUtc) {
+                $q->whereNull('expires_at')->orWhere('expires_at', '>', $nowUtc);
+            })
+            ->count();
+
+        foreach ($pendingHandoversForMe as $handover) {
+            $fromName = $handover->fromMembership?->user?->name ?? 'A household member';
+            $respTitle = $handover->responsibility?->title ?? 'Responsibility';
+            $attentionItems->push([
+                'id' => "handover-{$handover->id}",
+                'kind' => 'pending_handover',
+                'severity' => 'warning',
+                'title' => "Handover request: {$respTitle}",
+                'reason' => "{$fromName} asked if you can take over this responsibility. Ownership changes only if you accept.",
+                'action_label' => 'Review request',
+                'action_href' => route('households.handovers.show', [$household->id, $handover->id]),
+            ]);
+        }
+
         foreach ($atRiskResponsibilities as $responsibility) {
             $ownerName = $responsibility->owner?->user?->name ?? 'The owner';
             $hasBackup = $responsibility->backup !== null;
@@ -365,6 +398,8 @@ class DashboardController extends Controller
                 'dependencies_unconfirmed' => $dependenciesUnconfirmedCount,
                 'availability_upcoming' => $upcomingAvailabilityCount,
                 'pending_invitations' => $isOwner ? $pendingInvitations->count() : null,
+                'pending_handovers' => $pendingHandoversTotal,
+                'pending_handovers_for_me' => $pendingHandoversForMe->count(),
             ],
             'snapshot' => [
                 'active_planned_total' => $activePlannedTotal,

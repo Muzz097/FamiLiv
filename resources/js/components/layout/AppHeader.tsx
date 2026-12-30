@@ -7,6 +7,7 @@ import { formatRelative } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type {
     HouseholdSummary,
+    PendingHandoverSummary,
     PendingInvitationSummary,
     SharedHousehold,
     User,
@@ -16,6 +17,7 @@ import {
     Bell,
     Check,
     ChevronDown,
+    Handshake,
     LogOut,
     Mail,
     Settings,
@@ -30,12 +32,14 @@ export function AppHeader({
     currentHousehold,
     households = [],
     pendingInvitations = [],
+    pendingHandovers = [],
     minimal = false,
 }: {
     user: User | null;
     currentHousehold?: HouseholdSummary | null;
     households?: SharedHousehold[];
     pendingInvitations?: PendingInvitationSummary[];
+    pendingHandovers?: PendingHandoverSummary[];
     minimal?: boolean;
 }) {
     const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -103,6 +107,8 @@ export function AppHeader({
     };
 
     const invitationCount = pendingInvitations.length;
+    const handoverCount = pendingHandovers.length;
+    const totalNotificationCount = invitationCount + handoverCount;
     const initials = (user?.name ?? 'U').trim().slice(0, 1).toUpperCase();
 
     return (
@@ -166,14 +172,14 @@ export function AppHeader({
                                 aria-expanded={notificationsOpen}
                                 aria-haspopup="menu"
                                 aria-label={
-                                    invitationCount > 0
-                                        ? `Notifications (${invitationCount} pending)`
+                                    totalNotificationCount > 0
+                                        ? `Notifications (${totalNotificationCount} pending)`
                                         : 'Notifications'
                                 }
                                 className="text-ink-soft hover:bg-canvas hover:text-ink focus-visible:outline-primary relative inline-flex size-9 items-center justify-center rounded-lg transition-colors focus-visible:outline-2"
                             >
                                 <Bell className="size-4.5" aria-hidden="true" />
-                                {invitationCount > 0 && (
+                                {totalNotificationCount > 0 && (
                                     <span
                                         aria-hidden="true"
                                         className="bg-window-gold text-midnight absolute top-1.5 right-1.5 flex size-2 rounded-full ring-2 ring-[var(--color-surface)]"
@@ -196,15 +202,16 @@ export function AppHeader({
                                             <p className="text-ink text-sm font-semibold">
                                                 Notifications
                                             </p>
-                                            {invitationCount > 0 && (
+                                            {totalNotificationCount > 0 && (
                                                 <Badge tone="warning">
-                                                    {invitationCount} pending
+                                                    {totalNotificationCount}{' '}
+                                                    pending
                                                 </Badge>
                                             )}
                                         </div>
 
                                         <div className="max-h-80 overflow-y-auto p-2">
-                                            {invitationCount === 0 ? (
+                                            {totalNotificationCount === 0 ? (
                                                 <div className="px-3 py-8 text-center">
                                                     <Mail
                                                         className="text-ink-muted mx-auto mb-2 size-5 opacity-70"
@@ -214,13 +221,63 @@ export function AppHeader({
                                                         All caught up
                                                     </p>
                                                     <p className="text-ink-muted mt-1 text-xs leading-relaxed">
-                                                        Pending household
-                                                        invitations will appear
-                                                        here.
+                                                        Pending invitations and
+                                                        handover requests will
+                                                        appear here.
                                                     </p>
                                                 </div>
                                             ) : (
                                                 <ul className="space-y-2">
+                                                    {pendingHandovers.map(
+                                                        (handover) => (
+                                                            <li
+                                                                key={`handover-${handover.id}`}
+                                                                className="border-warm/45 bg-warning-soft/30 rounded-lg border p-3"
+                                                            >
+                                                                <p className="text-ink flex items-center gap-1.5 text-sm font-semibold">
+                                                                    <Handshake
+                                                                        className="text-warning size-3.5 shrink-0"
+                                                                        aria-hidden="true"
+                                                                    />
+                                                                    {
+                                                                        handover.responsibility_title
+                                                                    }
+                                                                </p>
+                                                                <p className="text-ink-muted mt-0.5 text-xs">
+                                                                    {
+                                                                        handover.from_name
+                                                                    }{' '}
+                                                                    proposed a
+                                                                    handover
+                                                                    {handover.household_name
+                                                                        ? ` · ${handover.household_name}`
+                                                                        : ''}
+                                                                    {handover.proposed_at &&
+                                                                        ` · ${formatRelative(handover.proposed_at)}`}
+                                                                </p>
+                                                                <div className="mt-2.5">
+                                                                    <Link
+                                                                        href={route(
+                                                                            'households.handovers.show',
+                                                                            [
+                                                                                handover.household_id,
+                                                                                handover.id,
+                                                                            ],
+                                                                        )}
+                                                                        onClick={() =>
+                                                                            setNotificationsOpen(
+                                                                                false,
+                                                                            )
+                                                                        }
+                                                                        className="bg-primary hover:bg-primary-strong inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-semibold text-white transition-colors"
+                                                                    >
+                                                                        Review
+                                                                        context
+                                                                    </Link>
+                                                                </div>
+                                                            </li>
+                                                        ),
+                                                    )}
                                                     {pendingInvitations.map(
                                                         (invitation) => {
                                                             const isBusy =

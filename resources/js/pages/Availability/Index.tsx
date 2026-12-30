@@ -15,7 +15,7 @@ import {
 import { formatDateTime, formatRelative } from '@/lib/format';
 import type { HouseholdSummary, Paginator } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { CalendarClock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CalendarClock, Network, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 interface AvailabilityRow {
@@ -194,6 +194,24 @@ export default function AvailabilityIndex({
                                         </div>
 
                                         <div className="flex shrink-0 flex-wrap gap-2">
+                                            {(availability.status ===
+                                                'unavailable' ||
+                                                availability.status ===
+                                                    'limited') &&
+                                                availability.membership.id && (
+                                                    <Button
+                                                        asChild
+                                                        variant="outline"
+                                                        size="sm"
+                                                    >
+                                                        <Link
+                                                            href={`${route('households.ripple-map', household.id)}?member=${availability.membership.id}`}
+                                                        >
+                                                            <Network aria-hidden="true" />
+                                                            Check impact
+                                                        </Link>
+                                                    </Button>
+                                                )}
                                             {availability.can.update && (
                                                 <Button
                                                     asChild

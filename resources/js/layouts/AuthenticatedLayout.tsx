@@ -22,6 +22,7 @@ export default function AuthenticatedLayout({
         currentHousehold: sharedHousehold,
         households = [],
         pendingInvitations = [],
+        pendingHandovers = [],
     } = page.props;
     const user = auth.user;
 
@@ -82,6 +83,7 @@ export default function AuthenticatedLayout({
                     currentHousehold={activeHousehold}
                     households={households}
                     pendingInvitations={pendingInvitations}
+                    pendingHandovers={pendingHandovers}
                     minimal={!hasShellNavigation}
                 />
 

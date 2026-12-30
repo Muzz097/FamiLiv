@@ -37,6 +37,8 @@ export interface DashboardSummary {
     dependencies_unconfirmed: number;
     availability_upcoming: number;
     pending_invitations: number | null;
+    pending_handovers?: number;
+    pending_handovers_for_me?: number;
 }
 
 export interface DashboardSnapshot {
@@ -72,7 +74,11 @@ export interface TodayResponsibilityItem {
 
 export interface AttentionItem {
     id: string;
-    kind: 'owner_unavailable' | 'unconfirmed_dependency' | 'missing_backup';
+    kind:
+        | 'pending_handover'
+        | 'owner_unavailable'
+        | 'unconfirmed_dependency'
+        | 'missing_backup';
     severity: 'danger' | 'warning' | 'info';
     title: string;
     reason: string;

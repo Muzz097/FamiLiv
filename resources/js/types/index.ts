@@ -52,6 +52,16 @@ export interface PendingInvitationSummary {
     expires_at?: string | null;
 }
 
+export interface PendingHandoverSummary {
+    id: number;
+    household_id: number;
+    household_name?: string | null;
+    responsibility_title: string;
+    from_name: string;
+    proposed_at?: string | null;
+    expires_at?: string | null;
+}
+
 export interface Household {
     id: number;
     name: string;
@@ -90,4 +100,5 @@ export type PageProps<
     currentHousehold?: HouseholdSummary | null;
     households?: SharedHousehold[];
     pendingInvitations?: PendingInvitationSummary[];
+    pendingHandovers?: PendingHandoverSummary[];
 };

@@ -55,6 +55,16 @@ class Household extends Model
         return $this->hasMany(ResponsibilityDependency::class);
     }
 
+    public function handovers(): HasMany
+    {
+        return $this->hasMany(Handover::class);
+    }
+
+    public function continuityEvents(): HasMany
+    {
+        return $this->hasMany(ContinuityEvent::class);
+    }
+
     public function owner(): ?HouseholdMembership
     {
         return $this->activeMemberships()->where('role', 'owner')->first();

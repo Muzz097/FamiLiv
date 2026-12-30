@@ -19,6 +19,7 @@ import {
     ArrowRight,
     CheckCircle2,
     GitBranch,
+    Network,
     Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -113,6 +114,16 @@ export default function DependencyShow({
                                 All dependencies
                             </Link>
                         </Button>
+                        {source.id && (
+                            <Button asChild variant="outline">
+                                <Link
+                                    href={`${route('households.ripple-map', household.id)}?focus=${source.id}`}
+                                >
+                                    <Network aria-hidden="true" />
+                                    View in Ripple Map
+                                </Link>
+                            </Button>
+                        )}
                         {dependency.can.confirm && (
                             <Button
                                 type="button"

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Handover;
 use App\Models\Household;
 use App\Models\HouseholdInvitation;
 use Illuminate\Http\Request;
@@ -37,6 +38,7 @@ class HandleInertiaRequests extends Middleware
         $currentHousehold = null;
         $userHouseholds = [];
         $pendingInvitations = [];
+        $pendingHandovers = [];
         $household = $request->route('household');
 
         if ($user) {
@@ -103,6 +105,35 @@ class HandleInertiaRequests extends Middleware
                 ])
                 ->values()
                 ->all();
+
+            $activeMembershipIds = $memberships->pluck('id')->all();
+            $pendingHandovers = fn () => empty($activeMembershipIds)
+                ? []
+                : Handover::query()
+                    ->whereIn('to_membership_id', $activeMembershipIds)
+                    ->pending()
+                    ->where(function ($q) {
+                        $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
+                    })
+                    ->with([
+                        'household:id,name',
+                        'responsibility:id,title,priority',
+                        'fromMembership.user:id,name',
+                    ])
+                    ->orderByDesc('proposed_at')
+                    ->limit(10)
+                    ->get()
+                    ->map(fn (Handover $handover) => [
+                        'id' => $handover->id,
+                        'household_id' => $handover->household_id,
+                        'household_name' => $handover->household?->name,
+                        'responsibility_title' => $handover->responsibility?->title ?? 'Responsibility',
+                        'from_name' => $handover->fromMembership?->user?->name ?? 'Household member',
+                        'proposed_at' => $handover->proposed_at?->toIso8601String(),
+                        'expires_at' => $handover->expires_at?->toIso8601String(),
+                    ])
+                    ->values()
+                    ->all();
         }
 
         return [
@@ -124,6 +155,7 @@ class HandleInertiaRequests extends Middleware
             'currentHousehold' => $currentHousehold,
             'households' => $userHouseholds,
             'pendingInvitations' => $pendingInvitations,
+            'pendingHandovers' => $pendingHandovers,
         ];
     }
 }

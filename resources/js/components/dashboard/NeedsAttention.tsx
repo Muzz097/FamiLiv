@@ -5,11 +5,15 @@ import {
     ArrowRight,
     CheckCircle2,
     GitBranch,
+    Handshake,
     ShieldAlert,
 } from 'lucide-react';
 import type { AttentionItem } from './types';
 
 function AttentionIcon({ kind }: { kind: AttentionItem['kind'] }) {
+    if (kind === 'pending_handover') {
+        return <Handshake className="size-4 shrink-0" aria-hidden="true" />;
+    }
     if (kind === 'owner_unavailable') {
         return <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />;
     }

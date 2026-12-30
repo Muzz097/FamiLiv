@@ -26,8 +26,10 @@ import type { HouseholdSummary, Member } from '@/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     Clock3,
+    Handshake,
     MailPlus,
     Pencil,
+    Scale,
     Send,
     Trash2,
     UserPlus,
@@ -109,14 +111,38 @@ export default function HouseholdShow({
                     household.timezone,
                 )} · You are ${roleLabel(membership.role).toLowerCase()}.`}
                 actions={
-                    can.update ? (
+                    <div className="flex flex-wrap gap-2">
                         <Button asChild variant="outline">
-                            <Link href={route('households.edit', household.id)}>
-                                <Pencil aria-hidden="true" />
-                                Edit household
+                            <Link href={route('households.rata', household.id)}>
+                                <Scale aria-hidden="true" />
+                                RATA insights
                             </Link>
                         </Button>
-                    ) : undefined
+                        <Button asChild variant="outline">
+                            <Link
+                                href={route(
+                                    'households.handovers.index',
+                                    household.id,
+                                )}
+                            >
+                                <Handshake aria-hidden="true" />
+                                Handovers
+                            </Link>
+                        </Button>
+                        {can.update && (
+                            <Button asChild variant="outline">
+                                <Link
+                                    href={route(
+                                        'households.edit',
+                                        household.id,
+                                    )}
+                                >
+                                    <Pencil aria-hidden="true" />
+                                    Edit household
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
                 }
             />
 

@@ -6,7 +6,7 @@ import { Link } from '@inertiajs/react';
 import { PanelLeftClose, PanelLeftOpen, Settings } from 'lucide-react';
 import { motion } from 'motion/react';
 import { HouseholdSwitcher } from './HouseholdSwitcher';
-import type { PrimaryNavItem } from './navigation';
+import { buildContinuityNav, type PrimaryNavItem } from './navigation';
 
 export function AppSidebar({
     navItems,
@@ -22,6 +22,7 @@ export function AppSidebar({
     onToggleCollapse: () => void;
 }) {
     const settingsActive = route().current('profile.*');
+    const continuityItems = buildContinuityNav(currentHousehold);
 
     return (
         <aside
@@ -173,6 +174,61 @@ export function AppSidebar({
                         </Link>
                     );
                 })}
+
+                {continuityItems.length > 0 && (
+                    <div className="border-line/70 mt-4 border-t pt-4">
+                        <p
+                            className={cn(
+                                'text-ink-muted mb-1.5 hidden px-3 font-mono text-[10px] font-semibold tracking-[0.14em] uppercase',
+                                !collapsed && 'lg:block',
+                            )}
+                        >
+                            Continuity
+                        </p>
+                        <div className="space-y-1">
+                            {continuityItems.map((item) => {
+                                const Icon = item.icon;
+                                return (
+                                    <Link
+                                        key={item.key}
+                                        href={item.href}
+                                        aria-current={
+                                            item.active ? 'page' : undefined
+                                        }
+                                        aria-label={item.label}
+                                        title={item.label}
+                                        className={cn(
+                                            'group focus-visible:outline-primary relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2',
+                                            'md:justify-center',
+                                            !collapsed && 'lg:justify-start',
+                                            item.active
+                                                ? 'bg-primary-soft text-primary-strong dark:text-ink font-semibold'
+                                                : 'text-ink-soft hover:bg-canvas hover:text-ink',
+                                        )}
+                                    >
+                                        <Icon
+                                            className={cn(
+                                                'size-4 shrink-0 transition-colors',
+                                                item.active
+                                                    ? 'text-primary'
+                                                    : 'text-ink-muted group-hover:text-ink',
+                                            )}
+                                            aria-hidden="true"
+                                        />
+                                        <span
+                                            className={cn(
+                                                'hidden truncate',
+                                                !collapsed && 'lg:inline',
+                                            )}
+                                        >
+                                            {item.label}
+                                        </span>
+                                    </Link>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
             </nav>
 
             {/* Bottom Controls: Theme + Settings */}

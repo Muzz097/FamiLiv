@@ -1,5 +1,13 @@
 import type { HouseholdSummary } from '@/types';
-import { GitBranch, House, ListChecks, UsersRound } from 'lucide-react';
+import {
+    Handshake,
+    House,
+    ListChecks,
+    Network,
+    Scale,
+    Sparkles,
+    UsersRound,
+} from 'lucide-react';
 
 export type PrimaryNavKey = 'rumah' | 'tugas' | 'peta-dampak' | 'keluarga';
 
@@ -9,6 +17,14 @@ export interface PrimaryNavItem {
     description: string;
     href: string;
     icon: typeof House;
+    active: boolean;
+}
+
+export interface SecondaryNavItem {
+    key: 'plan-b' | 'handovers' | 'rata';
+    label: string;
+    href: string;
+    icon: typeof Sparkles;
     active: boolean;
 }
 
@@ -41,12 +57,12 @@ export function buildPrimaryNav(
         {
             key: 'peta-dampak',
             label: 'Peta Dampak',
-            description: 'Dependencies & ripple links',
-            href: route('households.dependencies.index', household.id),
-            icon: GitBranch,
+            description: 'Ripple map & dependencies',
+            href: route('households.ripple-map', household.id),
+            icon: Network,
             active:
-                route().current('households.dependencies.*') ||
-                route().current('households.ripple-map'),
+                route().current('households.ripple-map') ||
+                route().current('households.dependencies.*'),
         },
         {
             key: 'keluarga',
@@ -58,6 +74,38 @@ export function buildPrimaryNav(
                 route().current('households.show') ||
                 route().current('households.edit') ||
                 route().current('households.availability.*'),
+        },
+    ];
+}
+
+export function buildContinuityNav(
+    household: HouseholdSummary | null | undefined,
+): SecondaryNavItem[] {
+    if (!household) {
+        return [];
+    }
+
+    return [
+        {
+            key: 'plan-b',
+            label: 'Plan B',
+            href: route('households.plan-b', household.id),
+            icon: Sparkles,
+            active: route().current('households.plan-b'),
+        },
+        {
+            key: 'handovers',
+            label: 'Handovers',
+            href: route('households.handovers.index', household.id),
+            icon: Handshake,
+            active: route().current('households.handovers.*'),
+        },
+        {
+            key: 'rata',
+            label: 'RATA Insights',
+            href: route('households.rata', household.id),
+            icon: Scale,
+            active: route().current('households.rata'),
         },
     ];
 }
