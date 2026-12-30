@@ -1,0 +1,246 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../js/**/*.{ts,tsx}';
+
+@theme {
+    /* FamiLiv brand palette */
+    --color-midnight: #102b46;
+    --color-editorial: #3478d4;
+    --color-forest: #16785f;
+    --color-mint: #bde8d5;
+    --color-paper: #f4f2eb;
+    --color-warm: #e8a16c;
+    --color-window-gold: #f5c05a;
+    --color-deep-bg: #091827;
+
+    /* Supporting semantic palette */
+    --color-sage: #5f7f70;
+    --color-sage-soft: #e6efe9;
+    --color-terracotta: #c44a35;
+    --color-terracotta-soft: #f7e9e4;
+    --color-charcoal: #22303e;
+    --color-slate-ink: #52616d;
+
+    /* Semantic tokens (light defaults) */
+    --color-canvas: #f4f2eb;
+    --color-surface: #fffdf8;
+    --color-surface-strong: #ffffff;
+    --color-surface-elevated: #ffffff;
+    --color-ink: #102b46;
+    --color-ink-soft: #40566b;
+    --color-ink-muted: #52616d;
+    --color-line: #d9d7ce;
+    --color-line-strong: #c5bfb0;
+    --color-primary: #3478d4;
+    --color-primary-strong: #245fa9;
+    --color-primary-soft: #e6effb;
+    --color-success: #16785f;
+    --color-success-soft: #e2f3ec;
+    --color-warning: #a66b24;
+    --color-warning-soft: #fbebdc;
+    --color-danger: #c44a35;
+    --color-danger-soft: #f8e8e4;
+    --color-focus: #3478d4;
+
+    /* Typography */
+    --font-display: 'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+    --font-sans: 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* Shape */
+    --radius-sm: 0.375rem;
+    --radius-md: 0.625rem;
+    --radius-lg: 0.875rem;
+    --radius-xl: 1.25rem;
+    --radius-2xl: 1.75rem;
+
+    --shadow-panel: 0 1px 2px rgba(16, 43, 70, 0.04), 0 12px 32px -20px rgba(16, 43, 70, 0.28);
+    --shadow-float: 0 24px 60px -28px rgba(16, 43, 70, 0.35);
+}
+
+:root.dark {
+    color-scheme: dark;
+    --color-canvas: #091827;
+    --color-surface: #102b46;
+    --color-surface-strong: #15324e;
+    --color-surface-elevated: #18344c;
+    --color-ink: #f4f2eb;
+    --color-ink-soft: #cbd5df;
+    --color-ink-muted: #b6c3ce;
+    --color-line: #2c4559;
+    --color-line-strong: #3c5970;
+    --color-primary: #4c91e8;
+    --color-primary-strong: #6aa5ee;
+    --color-primary-soft: #173654;
+    --color-success: #62c69e;
+    --color-success-soft: #13362f;
+    --color-warning: #f5c05a;
+    --color-warning-soft: #362c1a;
+    --color-danger: #e77a68;
+    --color-danger-soft: #3d2120;
+    --color-focus: #4c91e8;
+    --shadow-panel: 0 1px 2px rgba(3, 10, 18, 0.32), 0 14px 36px -22px rgba(3, 10, 18, 0.72);
+    --shadow-float: 0 24px 60px -26px rgba(3, 10, 18, 0.82);
+}
+
+@layer base {
+    html {
+        color-scheme: light;
+        text-rendering: optimizeLegibility;
+    }
+
+    body {
+        min-height: 100vh;
+        background-color: var(--color-canvas);
+        color: var(--color-ink);
+        font-feature-settings: 'ss01' 1;
+        transition:
+            background-color 220ms ease,
+            color 220ms ease;
+    }
+
+    h1,
+    h2,
+    h3 {
+        font-family: var(--font-display);
+        font-weight: 600;
+        letter-spacing: -0.015em;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+    }
+
+    ::selection {
+        background-color: var(--color-mint);
+        color: var(--color-midnight);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+@layer utilities {
+    .text-balance {
+        text-wrap: balance;
+    }
+
+    .text-pretty {
+        text-wrap: pretty;
+    }
+
+    .paper-grid {
+        background-image:
+            linear-gradient(to right, rgba(16, 43, 70, 0.045) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(16, 43, 70, 0.045) 1px, transparent 1px);
+        background-size: 32px 32px;
+    }
+
+    .sr-only-focusable:not(:focus) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border-width: 0;
+    }
+
+    .living-story {
+        transition: background-color 640ms ease;
+    }
+
+    .story-sheet {
+        position: relative;
+        border-radius: 2px;
+        background-color: rgba(244, 242, 235, 0.92);
+        color: #102b46;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 30px 70px -42px rgba(16, 43, 70, 0.65);
+        transition:
+            background-color 500ms ease,
+            color 500ms ease,
+            border-color 500ms ease,
+            box-shadow 500ms ease;
+    }
+
+    .story-sheet::before {
+        content: '';
+        position: absolute;
+        top: 1.15rem;
+        bottom: 1.15rem;
+        left: 0;
+        width: 3px;
+        background: #102b46;
+        transition: background-color 500ms ease;
+    }
+
+    .story-sheet-dark {
+        background-color: rgba(11, 28, 46, 0.88);
+        color: #f4f2eb;
+        border: 1px solid rgba(244, 242, 235, 0.14);
+        box-shadow: 0 30px 70px -36px rgba(3, 10, 18, 0.85);
+    }
+
+    .story-sheet-dark::before {
+        background: #bde8d5;
+    }
+
+    .story-grain {
+        pointer-events: none;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.55'/></svg>");
+        background-size: 180px 180px;
+        opacity: 0.22;
+        mix-blend-mode: multiply;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        .story-grain {
+            opacity: 0.16;
+            mix-blend-mode: overlay;
+        }
+    }
+
+    /* React Flow FamiLiv theme harmonization */
+    .react-flow__controls {
+        border: 1px solid var(--color-line);
+        border-radius: 0.75rem;
+        overflow: hidden;
+        box-shadow: var(--shadow-panel);
+    }
+
+    .react-flow__controls-button {
+        background-color: var(--color-surface);
+        color: var(--color-ink);
+        border-bottom-color: var(--color-line);
+    }
+
+    .react-flow__controls-button:hover {
+        background-color: var(--color-canvas);
+    }
+
+    .react-flow__controls-button svg {
+        fill: currentColor;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .react-flow__edge.animated path {
+            animation: none !important;
+        }
+    }
+}

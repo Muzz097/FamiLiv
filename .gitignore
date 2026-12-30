@@ -14,3 +14,16 @@ build/
 *.log
 .DS_Store
 Thumbs.db
+
+# Runtime artifacts (jangan di-track)
+database/database.sqlite
+database/*.sqlite
+database/*.sqlite-*
+.phpunit.result.cache
+*.cache
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
